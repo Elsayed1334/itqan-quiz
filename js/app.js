@@ -39,7 +39,7 @@
   function save() { try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e) { } paintPts(); }
   function paintPts() {
     const b = document.getElementById('pts-badge');
-    if (b) b.textContent = (S.points || 0).toLocaleString('ar-EG');
+    if (b) b.textContent = String(S.points || 0);
   }
   const today = () => {
     const d = new Date(Date.now() + 3 * 3600e3); // توقيت الرياض
@@ -156,7 +156,7 @@
         ${QS.limit ? `<div class="timer" id="q-timer">${fmtTime(Math.max(0, QS.left))}</div>` : `<div class="pill">${QS.i + 1}/${QS.list.length}</div>`}
       </div>
       <div class="card">
-        <div class="muted small">${esc(QS.title)} · ${esc(it.topic)}</div>
+        <div class="muted small">${QS.title && QS.title !== it.topic ? esc(QS.title) + ' · ' : ''}${esc(it.topic)}</div>
         <div class="q-text">${esc(it.q)}</div>
         ${it.opts.map((o, k) => {
       let cls = 'opt';
@@ -217,14 +217,14 @@
     const qsRef = QS; QS = null;
 
     const boardKey = mode === 'daily' ? 'EQ-D-' + d : (mode === 'weekly' ? 'EQ-W-' + weekKey() : '');
-    const after = () => {
+    const after = (dup) => {
       view.innerHTML = `
         <div class="card center">
           <div class="score-ring" style="--p:${pct}"><b>${score}/${total}</b><span>${pct}%</span></div>
           <h2>${pct >= 80 ? 'ممتاز، نتيجة قوية' : pct >= 60 ? 'جيد جدًا' : pct >= 40 ? 'مقبول، كمّل تدريب' : 'محتاج مراجعة'}</h2>
           <p class="muted">${esc(qsRef.title)}${auto ? ' · انتهى الوقت' : ''}</p>
           <p class="muted small">الوقت: ${fmtTime(secs)} · +${mode === 'duel' ? 0 : score * 2} نقطة</p>
-          ${boardKey ? `<p class="pill">${mode === 'daily' ? 'تم تسجيل نتيجتك في لوحة ترتيب اليوم' : 'تم تسجيل نتيجتك في لوحة ترتيب الأسبوع'}</p>` : ''}
+          ${boardKey ? `<p class="pill">${dup === 'dup' ? 'سجّلت محاولتك في هذه اللوحة بالفعل — النتيجة الأولى هي المعتمدة' : (mode === 'daily' ? 'تم تسجيل نتيجتك في لوحة ترتيب اليوم' : 'تم تسجيل نتيجتك في لوحة ترتيب الأسبوع')}</p>` : ''}
           ${qsRef.duel ? `<div class="divider"></div><div id="duel-box" class="muted small">جاري انتظار نتيجة المنافس…</div>` : ''}
         </div>
         <div class="card">
@@ -254,7 +254,7 @@
     };
 
     if (boardKey) {
-      MP.boardSubmit(boardKey, myName(), score, total, secs).then(after).catch(after);
+      MP.boardSubmit(boardKey, myName(), score, total, secs).then(r => after(r)).catch(() => after());
     } else after();
   }
 
@@ -297,7 +297,7 @@
         <div class="hero-stats">
           <div><b>${TOTALQ}</b>سؤال مؤلَّف</div>
           <div><b>${solved}</b>سؤال حلّيته</div>
-          <div><b>${S.points.toLocaleString('ar-EG')}</b>نقطة</div>
+          <div><b>${S.points}</b>نقطة</div>
           <div><b>${S.streakN || 0}</b>يوم متواصل</div>
         </div>
       </div>
@@ -403,7 +403,7 @@
     if (tab === 'me') {
       const hist = S.history.filter(h => h.mode !== 'duel').slice(0, 15);
       body.innerHTML = `<div class="card">
-        <div class="row between"><span>نقاطك</span><b>${S.points.toLocaleString('ar-EG')}</b></div>
+        <div class="row between"><span>نقاطك</span><b>${S.points}</b></div>
         <div class="row between"><span>أسئلة حلّلتها</span><b>${Object.keys(S.solved).length}</b></div>
         <div class="row between"><span>أيام متواصلة</span><b>${S.streakN || 0}</b></div>
       </div>
