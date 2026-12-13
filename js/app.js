@@ -36,7 +36,7 @@
     const key = sn.track + ':s-' + sn.id;
     const qs = sn.mcq.map(q => ({ id: key, q: q.q, o: q.o, c: q.c, e: q.e, en: q.en, oen: q.oen, een: q.een }));
     qs.forEach((q, i) => { q.id = key + ':' + i; });
-    TOPICS[key] = { trackId: sn.track, trackName: tr.name, id: 's-' + sn.id, key, name: sn.name, qs };
+    TOPICS[key] = { trackId: sn.track, trackName: tr.name, id: 's-' + sn.id, key, name: sn.name, nameEn: sn.nameEn, qs };
     TIDS[sn.track].push(key);
     qs.forEach((q, i) => ALLQ.push({ key, i }));
     TOTALQ += qs.length;
@@ -160,7 +160,7 @@
       const arr = useEn ? q.oen : q.o;
       const ord = (ords && ords[idx]) || arr.map((_, i) => i);
       const opts = ord.map(i => ({ txt: arr[i], ok: i === q.c }));
-      return { key: r.key, i: r.i, q: useEn ? q.en : q.q, e: (useEn && q.een) ? q.een : q.e, opts, topic: t.name };
+      return { key: r.key, i: r.i, q: useEn ? q.en : q.q, e: (useEn && q.een) ? q.een : q.e, opts, topic: (EN && t.nameEn) ? t.nameEn : t.name };
     });
   }
   function relangQuiz() {
