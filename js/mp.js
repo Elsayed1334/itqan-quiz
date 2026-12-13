@@ -11,6 +11,8 @@
   let N = null, ACCT = null;
   try { N = JSON.parse(LS.getItem(NK) || 'null'); } catch (e) { N = null; }
   try { ACCT = JSON.parse(LS.getItem(AK) || 'null'); } catch (e) { ACCT = null; }
+  // جلسة شبكة إتقان المشتركة (كويز + SOCPA على نفس الأصل، وأي حساب داخل من إتقان IFRS)
+  try { if (!ACCT && root.NET) { const n = root.NET.get(); if (n && n.rt) { ACCT = { uid: n.uid, tok: n.tok, rt: n.rt, exp: n.exp, email: n.email, ver: n.ver }; LS.setItem(AK, JSON.stringify(ACCT)); } } } catch (e) { }
 
   function enc(v) {
     if (typeof v === 'string') return { stringValue: v };
@@ -61,7 +63,16 @@
 
   // ---- email account (optional) ----
   function acct() { return ACCT; }
-  function saveAcct(a) { ACCT = a; if (a) LS.setItem(AK, JSON.stringify(a)); else LS.removeItem(AK); }
+  function saveAcct(a) {
+    ACCT = a;
+    if (a) {
+      LS.setItem(AK, JSON.stringify(a));
+      try { if (root.NET) root.NET.set({ uid: a.uid, email: a.email, tok: a.tok, rt: a.rt, exp: a.exp, ver: a.ver, src: 'quiz' }); } catch (e) { }
+    } else {
+      LS.removeItem(AK);
+      try { if (root.NET) root.NET.clear(); } catch (e) { }
+    }
+  }
   async function acctToken() {
     if (!ACCT) throw new Error('NOACCT');
     if (Date.now() < ACCT.exp) return ACCT.tok;
@@ -105,6 +116,13 @@
       return true;
     },
     async signOut() { saveAcct(null); },
+    netSession() { return root.NET ? root.NET.get() : null; },
+    adopt(s) { if (!s || !s.rt) return false; saveAcct({ uid: s.uid, tok: s.tok, rt: s.rt, exp: s.exp, email: s.email, ver: s.ver }); return true; },
+    async signInGoogle() {
+      const s = await root.NET.google();
+      saveAcct({ uid: s.uid, tok: s.tok, rt: s.rt, exp: s.exp, email: s.email, ver: s.ver });
+      return s;
+    },
     async sendVerify() {
       const t = await acctToken();
       const r = await f(IDT + 'accounts:sendOobCode?key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: t }) });
