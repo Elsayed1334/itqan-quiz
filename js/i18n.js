@@ -52,6 +52,8 @@
     'اختياري — تقدر تفضل ضيف. الضيف بيحفظ تقدّمه على الجهاز.': 'Optional — you can stay a guest; a guest keeps progress on this device.',
     'الدخول بحساب Google': 'Continue with Google',
     'الدخول بحساب إتقان IFRS': 'Sign in with your Itqan IFRS account',
+    'المتابعة كضيف — من غير تسجيل': 'Continue as guest — no sign-up',
+    'تمام، أنت داخل كضيف — تقدّمك محفوظ على الجهاز ده': 'You are in as a guest — progress is saved on this device',
     'نفس حسابك على إتقان IFRS — من غير ما تكتبه تاني.': 'Your Itqan IFRS account, without typing it again.',
     'أسرع طريقة لو حسابك على إتقان IFRS معمول بـ Google.': 'Fastest if your Itqan IFRS account uses Google.',
     'حساب واحد، تقدّمك يتزامن مع كل أجهزتك، ونفس الحساب يفتح': 'One account syncs your progress across devices and opens',
