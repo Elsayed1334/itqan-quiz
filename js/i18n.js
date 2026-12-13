@@ -49,6 +49,8 @@
     'إرسال رابط تأكيد الإيميل': 'Send verification email',
     'حساب شبكة إتقان': 'Itqan network account', 'حساب شبكة إتقان (اختياري)': 'Itqan network account (optional)',
     'الدخول بحساب Google': 'Continue with Google',
+    'الدخول بحساب إتقان IFRS': 'Sign in with your Itqan IFRS account',
+    'نفس حسابك على إتقان IFRS — من غير ما تكتبه تاني.': 'Your Itqan IFRS account, without typing it again.',
     'أسرع طريقة لو حسابك على إتقان IFRS معمول بـ Google.': 'Fastest if your Itqan IFRS account uses Google.',
     'حساب واحد، تقدّمك يتزامن مع كل أجهزتك، ونفس الحساب يفتح': 'One account syncs your progress across devices and opens',
     'الدورات': 'Sessions', 'تدريب على الأسئلة': 'Practise questions', 'المسائل والحلول': 'Cases & solutions',
