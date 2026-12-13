@@ -529,8 +529,8 @@
     view.innerHTML = `
       <h1>حسابي</h1>
       <div class="card">
-        <h3>اسمك في اللوحة</h3>
-        <div class="field"><label>الاسم (يظهر للمنافسين)</label><input id="acc-name" value="${esc(S.name)}" maxlength="20" placeholder="مثال: السيد إبراهيم"></div>
+        <h3>الاسم (يظهر للمنافسين)</h3>
+        <div class="field"><input id="acc-name" value="${esc(S.name)}" maxlength="20" placeholder="مثال: السيد إبراهيم" aria-label="الاسم (يظهر للمنافسين)"></div>
         <button class="btn" data-act="save-name">حفظ الاسم</button>
       </div>
       ${a ? `<div class="card">
