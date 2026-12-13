@@ -1,0 +1,25 @@
+const CACHE = 'eq-v1';
+const ASSETS = [
+  './', './index.html', './style.css', './manifest.json',
+  './js/app.js', './js/mp.js',
+  './data/ifrs-a.js', './data/ifrs-b.js', './data/ifrs-c.js', './data/ifrs-d.js',
+  './data/socpa-a.js', './data/socpa-b.js',
+  './assets/logo-320.jpg', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png'
+];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()).catch(() => { }));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  e.respondWith(
+    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => { });
+      return res;
+    }).catch(() => caches.match('./index.html')))
+  );
+});
