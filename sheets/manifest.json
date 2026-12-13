@@ -1,0 +1,14 @@
+{
+  "generated": "2026-12-13T01:00:06.082Z",
+  "sessions": [
+    {
+      "id": "ifrs-2021-12",
+      "track": "ifrs",
+      "name": "أسئلة تدريبية بنمط دورة ديسمبر 2021",
+      "mcq": 25,
+      "cases": 5,
+      "docx": "ifrs-2021-12.docx",
+      "xlsx": "ifrs-2021-12.xlsx"
+    }
+  ]
+}
