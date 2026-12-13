@@ -134,10 +134,13 @@
   // ---------- quiz session ----------
   let QS = null;
   function startQuiz(cfg) {
+    const EN = !!(window.EQ_I18N && window.EQ_I18N.lang === 'en');
     const list = cfg.refs.map(r => {
       const t = TOPICS[r.key], q = t.qs[r.i];
-      const opts = shuffle(q.o.map((txt, i) => ({ txt, ok: i === q.c })));
-      return { key: r.key, i: r.i, q: q.q, e: q.e, opts, topic: t.name };
+      const useEn = EN && q.en && q.oen && q.oen.length === 4;
+      const optsArr = useEn ? q.oen : q.o;
+      const opts = shuffle(optsArr.map((txt, i) => ({ txt, ok: i === q.c })));
+      return { key: r.key, i: r.i, q: useEn ? q.en : q.q, e: (useEn && q.een) ? q.een : q.e, opts, topic: t.name };
     });
     QS = {
       list, i: 0, picks: new Array(list.length).fill(null), mode: cfg.mode, title: cfg.title,
@@ -422,11 +425,11 @@
       ${sn.cases.map(c => `
         <div class="card">
           <h3>${esc(c.title)}</h3>
-          <p class="small">${esc(c.scenario)}</p>
+          <p class="small">${esc((window.EQ_I18N && window.EQ_I18N.lang === 'en' && c.en) ? c.en.scenario : c.scenario)}</p>
           <p class="small" style="font-weight:700;margin-top:8px">المطلوب:</p>
-          <ol class="small" style="padding-inline-start:20px;margin:4px 0">${c.req.map(r => `<li>${esc(r)}</li>`).join('')}</ol>
+          <ol class="small" style="padding-inline-start:20px;margin:4px 0">${((window.EQ_I18N && window.EQ_I18N.lang === 'en' && c.en) ? c.en.req : c.req).map(r => `<li>${esc(r)}</li>`).join('')}</ol>
           <details style="margin-top:8px"><summary class="btn-link" style="cursor:pointer">إظهار الحل</summary>
-            <p class="small" style="background:#f6f8fd;border-radius:12px;padding:10px;margin-top:6px">${esc(c.solution)}</p></details>
+            <p class="small" style="background:#f6f8fd;border-radius:12px;padding:10px;margin-top:6px">${esc((window.EQ_I18N && window.EQ_I18N.lang === 'en' && c.en) ? c.en.solution : c.solution)}</p></details>
         </div>`).join('')}
       <div class="grid2">
         <a class="btn ghost sm" href="sheets/${sn.id}.docx" download>تحميل Word</a>
