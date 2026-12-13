@@ -9,7 +9,7 @@
   const IDT = 'https://identitytoolkit.googleapis.com/v1/';
   const TOK = 'https://securetoken.googleapis.com/v1/token?key=' + KEY;
   const G_REDIRECT = 'https://elsayed1334.github.io/zomala/'; /* المسار المسجّل في Google OAuth */
-  const IFRS_SSO = 'https://itqan-ifrs.com/sso.html';
+  const IFRS_SSO = 'https://itqan-ifrs.com/net.html';
   const IFRS_ORIGIN = 'https://itqan-ifrs.com';
   const NET_HOST = 'elsayed1334.github.io';
   const SITES = {
@@ -20,7 +20,6 @@
 
   const LS = (typeof localStorage !== 'undefined') ? localStorage : { _d: {}, getItem(k) { return this._d[k] || null }, setItem(k, v) { this._d[k] = v }, removeItem(k) { delete this._d[k] } };
   const subs = [];
-  let bridgeTried = false;
 
   function read() {
     try { const s = JSON.parse(LS.getItem(NETK) || 'null'); return (s && s.rt) ? s : null; } catch (e) { return null; }
@@ -77,44 +76,34 @@
     });
   }
 
-  /* الجلسة من إتقان IFRS: iframe على sso.html (نفس أصل itqan-ifrs.com) بيقرأ جلسته ويبعتها */
-  function bridge() {
-    return new Promise(function (res) {
-      if (location.hostname !== NET_HOST || bridgeTried) return res(null);
-      bridgeTried = true;
-      let done = false;
-      const f = document.createElement('iframe');
-      f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
-      f.setAttribute('aria-hidden', 'true');
-      f.setAttribute('tabindex', '-1');
-      f.src = IFRS_SSO + '?v=1&p=' + encodeURIComponent(location.pathname);
-      function finish(v) {
-        if (done) return; done = true;
-        try { window.removeEventListener('message', h); } catch (e) { }
-        try { f.remove(); } catch (e) { }
-        res(v);
-      }
-      function h(e) {
-        if (e.origin !== IFRS_ORIGIN) return;
-        const d = e.data || {};
-        if (d.type !== 'itqan-net-sso') return;
-        if (!d.rt) return finish(null);
-        fromRefresh(d.rt).then(function (s) { finish(set(s)); }).catch(function () { finish(null); });
-      }
-      window.addEventListener('message', h);
-      (document.body || document.documentElement).appendChild(f);
-      setTimeout(function () { finish(null); }, 6000);
-    });
+  /* الجلسة من إتقان IFRS: صفحة تحويل كاملة (net.html) بتقرأ جلسته هو وترجع بتوكن في الـfragment.
+     مش iframe: كروم بيعزل تخزين الطرف التالت، فالـiframe مش بيشوف جلسة الموقع التاني. */
+  function goIfrs(to) {
+    const back = location.origin + location.pathname;
+    location.href = IFRS_SSO + '?back=' + encodeURIComponent(back) + (to ? '&to=' + encodeURIComponent(to) : '');
+  }
+
+  /* يقرأ #net=<payload>&to=... بعد الرجوع من إتقان IFRS */
+  function takeFragment() {
+    const h = location.hash || '';
+    const m = /^#net=([^&]+)/.exec(h);
+    if (!m) return Promise.resolve(null);
+    const to = (/[?&]to=([^&]+)/.exec(h) || [])[1] || '';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+    const raw = decodeURIComponent(m[1]);
+    const finish = (v) => { if (to) { try { location.hash = '#' + decodeURIComponent(to); } catch (e) { } } return v; };
+    if (raw === 'none') return Promise.resolve(finish('none'));
+    let rt = '';
+    try { rt = JSON.parse(atob(raw)).rt || ''; } catch (e) { }
+    if (!rt) return Promise.resolve(finish(null));
+    return fromRefresh(rt).then(function (s) { return finish(set(s)); }).catch(function () { return finish(null); });
   }
 
   root.NET = {
     key: NETK, sites: SITES, host: NET_HOST,
-    get: read, set: set, clear: clear, fromRefresh: fromRefresh, google: google, bridge: bridge,
+    get: read, set: set, clear: clear, fromRefresh: fromRefresh, google: google, goIfrs: goIfrs, takeFragment: takeFragment,
     onChange: function (fn) { subs.push(fn); },
-    /* ينفّذ مرة واحدة عند فتح الصفحة لو مفيش جلسة */
-    boot: function () {
-      if (read()) return Promise.resolve(read());
-      return bridge().then(function (s) { return s || null; });
-    }
+    /* عند فتح الصفحة: لو راجعين من إتقان IFRS، خد الجلسة من الـfragment */
+    boot: function () { return takeFragment(); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
