@@ -41,6 +41,10 @@ function docFor(s) {
   s.mcq.forEach((q, i) => {
     kids.push(R(`${i + 1}) ${q.q}`, { bold: true, after: 80 }));
     q.o.forEach((o, k) => kids.push(R(`   ${['أ', 'ب', 'ج', 'د'][k]}) ${o}`, { after: 40, size: 22 })));
+    if (q.en) {
+      kids.push(new Paragraph({ bidirectional: false, alignment: AlignmentType.LEFT, spacing: { after: 60 }, children: [new TextRun({ text: q.en, font: 'Arial', size: 22, italics: true, color: '33415C' })] }));
+      (q.oen || []).forEach((o, k) => kids.push(new Paragraph({ bidirectional: false, alignment: AlignmentType.LEFT, spacing: { after: 30 }, children: [new TextRun({ text: `   ${['A', 'B', 'C', 'D'][k]}) ${o}`, font: 'Arial', size: 20, color: '33415C' })] })));
+    }
     kids.push(R('', { after: 60 }));
   });
   kids.push(new Paragraph({ children: [new PageBreak()] }));
@@ -49,8 +53,10 @@ function docFor(s) {
   s.cases.forEach((c, i) => {
     kids.push(R(c.title, { bold: true, size: 28, after: 120 }));
     kids.push(R(c.scenario, { after: 120 }));
+    if (c.en) kids.push(new Paragraph({ bidirectional: false, alignment: AlignmentType.LEFT, spacing: { after: 100 }, children: [new TextRun({ text: c.en.scenario, font: 'Arial', size: 20, italics: true, color: '33415C' })] }));
     kids.push(R('المطلوب:', { bold: true, after: 60 }));
     c.req.forEach((r, k) => kids.push(R(`   ${k + 1}. ${r}`, { after: 40 })));
+    if (c.en) c.en.req.forEach((r, k) => kids.push(new Paragraph({ bidirectional: false, alignment: AlignmentType.LEFT, spacing: { after: 30 }, children: [new TextRun({ text: `   ${k + 1}. ${r}`, font: 'Arial', size: 20, color: '33415C' })] })));
     for (let l = 0; l < 6; l++) kids.push(L());
     if (i < s.cases.length - 1) kids.push(new Paragraph({ children: [new PageBreak()] }));
   });
@@ -64,6 +70,7 @@ function docFor(s) {
   s.cases.forEach(c => {
     kids.push(R(c.title, { bold: true, size: 24, after: 60 }));
     kids.push(R(c.solution, { after: 160 }));
+    if (c.en) kids.push(new Paragraph({ bidirectional: false, alignment: AlignmentType.LEFT, spacing: { after: 140 }, children: [new TextRun({ text: c.en.solution, font: 'Arial', size: 20, italics: true, color: '33415C' })] }));
   });
   kids.push(R(DISCLAIMER, { size: 16, italics: true, color: '6B7891' }));
 
