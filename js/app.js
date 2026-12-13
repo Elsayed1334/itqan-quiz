@@ -28,6 +28,21 @@
     });
   });
 
+  // الدورات التدريبية (أسئلة بنمط كل دورة) تُدمج كمواضيع داخل المسار
+  const SESSIONS = (window.EQ_SESSIONS || []).slice();
+  SESSIONS.forEach(sn => {
+    const tr = TRACKS.find(t => t.id === sn.track);
+    if (!tr) return;
+    const key = sn.track + ':s-' + sn.id;
+    const qs = sn.mcq.map(q => ({ id: key, q: q.q, o: q.o, c: q.c, e: q.e }));
+    qs.forEach((q, i) => { q.id = key + ':' + i; });
+    TOPICS[key] = { trackId: sn.track, trackName: tr.name, id: 's-' + sn.id, key, name: sn.name, qs };
+    TIDS[sn.track].push(key);
+    qs.forEach((q, i) => ALLQ.push({ key, i }));
+    TOTALQ += qs.length;
+    tr.topics.push({ id: 's-' + sn.id, name: sn.name, qs });
+  });
+
   // ---------- state ----------
   const SK = 'eq-state-v1';
   const def = { name: '', points: 0, solved: {}, streakDay: '', streakN: 0, best: {}, history: [], lastDaily: '', lastWeek: '' };
@@ -308,6 +323,11 @@
           <div class="chev">‹</div>
         </button>`).join('')}
       <div class="card">
+        <h3>الدورات التدريبية والملفات</h3>
+        <p class="muted small">${SESSIONS.length} دورة تدريبية بنمط الامتحان، مع مسائل طويلة وملفات Word و Excel للتحميل.</p>
+        <button class="btn gold sm" style="width:100%" data-act="go" data-h="sessions">افتح الدورات (${SESSIONS.length})</button>
+      </div>
+      <div class="card">
         <h3>امتحانات شاملة</h3>
         <p class="muted small">${MOCKS.length} امتحانات جاهزة بنفس أسلوب الامتحان: ٢٥ سؤال و٤٥ دقيقة، ونتيجة بتفصيل كل معيار.</p>
         <div class="grid2" style="margin-top:8px">
@@ -360,6 +380,48 @@
         <button class="btn gold" data-act="exam" data-t="${trackId}" data-k="${key}">امتحان على المعيار (١٠ أسئلة بمؤقّت)</button>
       </div>
       <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان كويز.</p>`;
+  }
+
+  function vSessions() {
+    view.innerHTML = `<h1>الدورات التدريبية</h1>
+      <p class="muted small">لكل دورة: أسئلة اختيار بنمط الدورة، ومسائل طويلة، وملفات Word و Excel تنزّل من هنا. الملفات تتولد من نفس قاعدة الأسئلة.</p>
+      <div class="notice" style="margin-bottom:12px">كل الأسئلة من تأليف إتقان كويز على نمط الامتحان — ليست الأوراق الرسمية ولا منقولة من ACCA أو SOCPA.</div>
+      ${SESSIONS.length ? SESSIONS.map(sn => `
+        <div class="card">
+          <div class="row between"><h3 style="margin:0">${esc(sn.name)}</h3><span class="badge soft">${sn.track === 'ifrs' ? 'IFRS' : 'SOCPA'}</span></div>
+          <p class="muted small">${sn.mcq.length} سؤال اختيار · ${sn.cases.length} مسألة طويلة</p>
+          <div class="grid2" style="margin-top:6px">
+            <button class="btn sm" data-act="go" data-h="topic/${sn.track}/s-${sn.id}">تدريب على الأسئلة</button>
+            <button class="btn ghost sm" data-act="go" data-h="session/${sn.id}">المسائل والحلول</button>
+          </div>
+          <div class="grid2" style="margin-top:8px">
+            <a class="btn ghost sm" href="sheets/${sn.id}.docx" download>تحميل Word</a>
+            <a class="btn ghost sm" href="sheets/${sn.id}.xlsx" download>تحميل Excel</a>
+          </div>
+        </div>`).join('') : '<div class="card center muted">الدورات قيد الإعداد.</div>'}`;
+  }
+
+  function vSession(id) {
+    const sn = SESSIONS.find(x => x.id === id);
+    if (!sn) return go('sessions');
+    view.innerHTML = `
+      <button class="back" data-act="go" data-h="sessions">→ الدورات</button>
+      <h1>${esc(sn.name)}</h1>
+      <div class="notice" style="margin-bottom:12px">${esc(sn.note || 'أسئلة تدريبية بنمط الدورة — ليست الأوراق الرسمية.')}</div>
+      ${sn.cases.map(c => `
+        <div class="card">
+          <h3>${esc(c.title)}</h3>
+          <p class="small">${esc(c.scenario)}</p>
+          <p class="small" style="font-weight:700;margin-top:8px">المطلوب:</p>
+          <ol class="small" style="padding-inline-start:20px;margin:4px 0">${c.req.map(r => `<li>${esc(r)}</li>`).join('')}</ol>
+          <details style="margin-top:8px"><summary class="btn-link" style="cursor:pointer">إظهار الحل</summary>
+            <p class="small" style="background:#f6f8fd;border-radius:12px;padding:10px;margin-top:6px">${esc(c.solution)}</p></details>
+        </div>`).join('')}
+      <div class="grid2">
+        <a class="btn ghost sm" href="sheets/${sn.id}.docx" download>تحميل Word</a>
+        <a class="btn ghost sm" href="sheets/${sn.id}.xlsx" download>تحميل Excel</a>
+      </div>
+      <p class="foot-note">ملف Excel فيه خلايا إدخال وصيغ تتحقق من الحل تلقائياً.</p>`;
   }
 
   function vExams() {
@@ -525,6 +587,8 @@
     else if (cur === 'topic') vTopic(parts[1], parts[2]);
     else if (cur === 'quiz') renderQuiz();
     else if (cur === 'exams') vExams();
+    else if (cur === 'sessions') vSessions();
+    else if (cur === 'session') vSession(parts[1]);
     else if (cur === 'duel') vDuel();
     else if (cur === 'board') vBoard(parts[1]);
     else if (cur === 'account') vAccount();
