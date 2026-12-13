@@ -544,11 +544,11 @@
           <div style="margin-top:8px"><button class="btn-link" data-act="verify">إرسال رابط تأكيد الإيميل</button></div>
         </div>
         <div class="card">
-          <h3>حساب شبكة إتقان</h3>
+          <h3>حساب واحد لكل شبكة إتقان</h3>
           <p class="small muted">نفس الحساب بيفتح <a href="https://itqan-ifrs.com/">إتقان IFRS</a> و<a href="https://elsayed1334.github.io/zomala/">إتقان SOCPA</a> — سجّلت هنا، هتلاقي نفسك داخل هناك.</p>
         </div>` : `<div class="card">
-          <h3>حساب شبكة إتقان (اختياري)</h3>
-          <p class="muted small">الضيف بيحفظ تقدّمه على الجهاز. بحساب واحد، تقدّمك يتزامن مع كل أجهزتك، ونفس الحساب يفتح <b>إتقان IFRS</b> و<b>إتقان SOCPA</b>.</p>
+          <h3>حساب واحد لكل شبكة إتقان</h3>
+          <p class="muted small">اختياري — تقدر تفضل ضيف. الضيف بيحفظ تقدّمه على الجهاز. بحساب واحد، تقدّمك يتزامن مع كل أجهزتك، ونفس الحساب يفتح <b>إتقان IFRS</b> و<b>إتقان SOCPA</b>.</p>
           ${(location.hostname === 'elsayed1334.github.io') ? `<button class="btn" data-act="google" style="margin:8px 0 4px">الدخول بحساب Google</button><button class="btn ghost" data-act="netin" style="margin:0 0 4px">الدخول بحساب إتقان IFRS</button><p class="muted small" style="margin:0 0 10px">نفس حسابك على إتقان IFRS — من غير ما تكتبه تاني.</p>` : ''}
           <div class="tabs2" style="margin-top:8px">
             <button class="on" data-act="auth-tab" data-tab="in" id="tab-in">دخول</button>
