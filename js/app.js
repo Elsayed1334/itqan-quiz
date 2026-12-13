@@ -315,6 +315,12 @@
           <button class="btn ghost sm" data-act="exam" data-t="ifrs">امتحان سريع IFRS</button>
         </div>
       </div>
+      <div class="card">
+        <h3>تطبيق أندرويد</h3>
+        <p class="muted small">نفس المحتوى داخل تطبيق مستقل، ويشتغل حتى بدون إنترنت بعد أول فتح.</p>
+        <a class="btn gold" href="https://github.com/Elsayed1334/itqan-quiz/releases/latest/download/itqan-quiz-1.0.apk" rel="noopener">تحميل التطبيق (APK)</a>
+        <p class="muted small" style="margin-top:8px">آيفون: افتح الموقع من Safari ثم زر المشاركة ← إضافة إلى الشاشة الرئيسية.</p>
+      </div>
       <div class="notice">
         <b>عن الأسئلة:</b> كل الأسئلة هنا مؤلَّفة داخل إتقان كويز بنفس شكل وصعوبة الامتحان، ومكتوب عليها «أسئلة تدريبية بأسلوب الامتحان». لا ننشر أسئلة امتحانات رسمية لأن حقوقها للجهات المصدرة (ACCA / SOCPA).
       </div>`;
