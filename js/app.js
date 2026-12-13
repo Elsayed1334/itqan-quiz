@@ -262,9 +262,7 @@
       window.scrollTo(0, 0);
 
       if (qsRef.duel) {
-        MP.duelScore(qsRef.duel.code, qsRef.duel.side, myName(), score, secs)
-          .then(() => pollDuel(qsRef.duel.code))
-          .catch(() => { const b = document.getElementById('duel-box'); if (b) b.textContent = 'تعذّر إرسال نتيجتك — تأكد من الاتصال.'; });
+        renderDuelShare(qsRef.duel.code, score, secs, total);
       }
     };
 
@@ -273,29 +271,42 @@
     } else after();
   }
 
-  // ---------- duel ----------
-  let duelPoll = null;
-  function pollDuel(code) {
-    clearTimeout(duelPoll);
-    let tries = 0;
-    const tick = async () => {
-      tries++;
-      let d = null;
-      try { d = await MP.duelGet(code); } catch (e) { d = null; }
-      const box = document.getElementById('duel-box');
-      if (!box) return;
-      if (d) {
-        const w = MP.duelWinner(d);
-        box.innerHTML = `
-          <div style="text-align:right">
-            <div class="lb"><div class="rk">1</div><div class="nm">${esc(d.a.name)}</div><div class="sc">${d.a.s < 0 ? '—' : d.a.s + '/10'}</div></div>
-            ${d.b ? `<div class="lb"><div class="rk">2</div><div class="nm">${esc(d.b.name)}</div><div class="sc">${d.b.s < 0 ? 'بانتظار اللعب' : d.b.s + '/10'}</div></div>` : '<p class="muted small">لم ينضم أحد بعد — ابعت الكود لصاحبك.</p>'}
-            ${w ? `<p class="center" style="margin-top:10px;font-weight:800;color:var(--navy)">${w === 'tie' ? 'تعادل' : 'الفائز: ' + esc((w === 'a' ? d.a : d.b).name)}</p>` : ''}
-          </div>`;
-      }
-      if (tries < 40) duelPoll = setTimeout(tick, 4000);
-    };
-    tick();
+  // ---------- تحدّي بالكود (بدون سيرفر) ----------
+  // الكود بذرة: نفس الكود = نفس الأسئلة عند الطرفين، بدون قراءة بيانات أي طرف من أي سيرفر.
+  function duelTrackOf(code) { return code[0] === 'i' ? 'ifrs' : (code[0] === 's' ? 'socpa' : 'mix'); }
+  function duelRefs(code) {
+    const t = duelTrackOf(code);
+    return t === 'mix' ? pickMixed(10, 'duel:' + code) : pickTrack(t, 10, 'duel:' + code);
+  }
+  function duelLink(code, score, secs) {
+    let u = location.origin + location.pathname + '#duel=' + code;
+    if (typeof score === 'number') u += '&s=' + score + '&t=' + secs;
+    return u;
+  }
+  function renderDuelShare(code, score, secs, total) {
+    const box = document.getElementById('duel-box');
+    if (!box) return;
+    const link = duelLink(code, score, secs);
+    box.innerHTML = `
+      <div style="text-align:right">
+        <p class="small" style="margin:0 0 8px">نتيجتك: <b>${score}/${total}</b> في ${fmtTime(secs)}. ابعت الرابط ده لصاحبك، ولما يفتحه ويلعب نفس الأسئلة تشوفوا مين الأعلى.</p>
+        <div class="grid2">
+          <button class="btn gold sm" data-act="share" data-code="${code}" data-score="${score}" data-secs="${secs}">مشاركة النتيجة</button>
+          <button class="btn ghost sm" data-act="copy" data-text="${link}">نسخ الرابط</button>
+        </div>
+        <p class="muted small" style="margin-top:8px">التحدّي ودّي: النتيجة بتتنقل في الرابط، ومش موثّقة من أي سيرفر.</p>
+      </div>`;
+  }
+  function duelCompare(code, sParam, tParam) {
+    view.innerHTML = `
+      <h1>تحدّي ودّي</h1>
+      <div class="card">
+        <p class="small">صاحبك بعتلك نتيجته على نفس الأسئلة (كود ${esc(code)}):</p>
+        <div class="lb"><div class="rk g1">1</div><div class="nm">نتيجة صاحبك</div><div><div class="sc">${esc(String(sParam))}/10</div><div class="tm">${fmtTime(+tParam || 0)}</div></div></div>
+        <div class="divider"></div>
+        <button class="btn gold" data-act="duel-play" data-code="${esc(code)}" data-side="b">العب نفس الأسئلة (١٠ أسئلة)</button>
+      </div>
+      <p class="foot-note">النتيجة جاية من رابط صاحبك، والتحدّي للتحفيز فقط.</p>`;
   }
 
   // ---------- views ----------
@@ -437,7 +448,7 @@
   function vDuel() {
     view.innerHTML = `
       <h1>تحدّي بين الزوار</h1>
-      <p class="muted small">اعمل تحدّي، ابعت الكود لصاحبك، وكل واحد يجاوب نفس ١٠ أسئلة — الأعلى نتيجة (والأسرع عند التعادل) يفوز.</p>
+      <p class="muted small">اعمل تحدّي، ابعت الكود لصاحبك، وكل واحد يجاوب نفس ١٠ أسئلة. التحدّي ودّي: النتيجة بتتنقل بالرابط ومش موثّقة من سيرفر.</p>
       <div class="card">
         <h3>اعمل تحدّي جديد</h3>
         <div class="field"><label>المسار</label>
@@ -459,12 +470,13 @@
     tab = tab || 'daily';
     const key = tab === 'daily' ? 'EQ-D-' + today() : 'EQ-W-' + weekKey();
     view.innerHTML = `
-      <h1>لوحة الترتيب</h1>
+      <h1>لوحة ترتيب ودّية</h1>
       <div class="tabs2">
         <button class="${tab === 'daily' ? 'on' : ''}" data-act="board-tab" data-tab="daily">اليوم</button>
         <button class="${tab === 'weekly' ? 'on' : ''}" data-act="board-tab" data-tab="weekly">هذا الأسبوع</button>
         <button class="${tab === 'me' ? 'on' : ''}" data-act="board-tab" data-tab="me">أفضلي</button>
       </div>
+      <div class="notice" style="margin-bottom:10px">اللوحة ودّية: كل مشارك بيرفع نتيجته من متصفحه، فالأرقام للتحفيز فقط ومش موثّقة أو متحقَّق منها.</div>
       <div id="board-body"><div class="card center muted">جاري التحميل…</div></div>`;
 
     const body = document.getElementById('board-body');
@@ -672,70 +684,44 @@
     }
     else if (act === 'duel-create') {
       const track = (document.getElementById('duel-track') || {}).value || 'mix';
-      let refs;
-      if (track === 'mix') refs = pickMixed(10);
-      else {
-        const pool = [];
-        TIDS[track].forEach(k => pool.push(k));
-        const per = Math.max(1, Math.ceil(10 / pool.length));
-        const chosen = [];
-        pool.forEach(k => chosen.push(...pickFromTopic(k, per)));
-        refs = shuffle(chosen).slice(0, 10);
-      }
-      const ids = refs.map(r => r.key + ':' + r.i);
-      try {
-        const code = await MP.duelCreate(myName(), ids, 'eq1');
-        const link = location.origin + location.pathname + '#duel=' + code;
-        view.innerHTML = `<h1>تم إنشاء التحدّي</h1>
-          <div class="card center">
-            <p class="muted small">ابعت الكود ده لصاحبك</p>
-            <div class="code">${code}</div>
-            <div class="row" style="margin-top:12px;gap:8px">
-              <button class="btn sm" data-act="share" data-code="${code}">مشاركة الرابط</button>
-              <button class="btn ghost sm" data-act="copy" data-text="${link}">نسخ الرابط</button>
-            </div>
-            <div class="divider"></div>
-            <button class="btn gold" data-act="duel-play" data-code="${code}" data-side="a">ابدأ أنت الأول (١٠ أسئلة)</button>
+      const code = (track === 'ifrs' ? 'i' : track === 'socpa' ? 's' : 'm') + MP.code().slice(0, 6);
+      const link = duelLink(code);
+      view.innerHTML = `<h1>تم إنشاء التحدّي</h1>
+        <div class="card center">
+          <p class="muted small">ابعت الكود أو الرابط لصاحبك</p>
+          <div class="code">${code}</div>
+          <div class="row" style="margin-top:12px;gap:8px">
+            <button class="btn sm" data-act="share" data-code="${code}">مشاركة الرابط</button>
+            <button class="btn ghost sm" data-act="copy" data-text="${link}">نسخ الرابط</button>
           </div>
-          <p class="foot-note">لما تلعب، نتيجتك تتحفظ وتظهر لصاحبك لما يدخل الكود.</p>`;
-      } catch (e) { toast('تعذّر إنشاء التحدّي — جرّب تاني'); }
+          <div class="divider"></div>
+          <button class="btn gold" data-act="duel-play" data-code="${code}" data-side="a">ابدأ أنت الأول (١٠ أسئلة)</button>
+        </div>
+        <p class="foot-note">نفس الكود بيدي نفس الأسئلة عند الطرفين، والنتيجة بتتنقل بالرابط — التحدّي ودّي ومش موثّق من سيرفر.</p>`;
     }
     else if (act === 'copy') {
       try { await navigator.clipboard.writeText(el.dataset.text); toast('تم النسخ'); } catch (e) { toast('انسخ الرابط من العنوان'); }
     }
     else if (act === 'share') {
       const code = el.dataset.code;
-      const link = location.origin + location.pathname + '#duel=' + code;
-      const txt = 'تحدّي إتقان كويز — كود: ' + code + '\n' + link;
+      const hasScore = el.dataset.score !== undefined && el.dataset.score !== '';
+      const link = hasScore ? duelLink(code, +el.dataset.score, +el.dataset.secs || 0) : duelLink(code);
+      const txt = 'تحدّي إتقان كويز — كود: ' + code + (hasScore ? (' — نتيجتي: ' + el.dataset.score + '/10') : '') + '\n' + link;
       if (navigator.share) { try { await navigator.share({ title: 'تحدّي إتقان كويز', text: txt, url: link }); } catch (e) { } }
       else { try { await navigator.clipboard.writeText(txt); toast('تم نسخ الكود والرابط'); } catch (e) { } }
     }
     else if (act === 'duel-play') {
-      const code = el.dataset.code, side = el.dataset.side;
-      try {
-        const d = await MP.duelGet(code);
-        if (!d || d.ver !== 'eq1') return toast('كود غير صالح');
-        const refs = d.q.map(byId).filter(Boolean);
-        if (!refs.length) return toast('أسئلة التحدّي غير متاحة');
-        QS_LAST = { refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60 };
-        startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side } });
-      } catch (e) { toast('تعذّر تحميل التحدّي'); }
+      const code = (el.dataset.code || '').toUpperCase().trim();
+      const refs = duelRefs(code);
+      if (!refs.length) return toast('كود غير صالح');
+      startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: el.dataset.side || 'b' } });
     }
     else if (act === 'duel-join') {
       const code = ((document.getElementById('duel-code') || {}).value || '').toUpperCase().trim();
       if (code.length < 4) return toast('اكتب الكود');
-      try {
-        const d = await MP.duelGet(code);
-        if (!d || d.ver !== 'eq1') return toast('كود غير صالح');
-        if (d.b && d.b.uid !== MP.myUid()) return toast('التحدّي ده اتلعب خلاص');
-        if (d.a.uid === MP.myUid()) { // صاحب التحدّي
-          const refs = d.q.map(byId).filter(Boolean);
-          return startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: 'a' } });
-        }
-        if (!d.b) await MP.duelJoin(code, myName());
-        const refs = d.q.map(byId).filter(Boolean);
-        startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: 'b' } });
-      } catch (e) { toast('تعذّر الدخول على التحدّي'); }
+      const refs = duelRefs(code);
+      if (!refs.length) return toast('كود غير صالح');
+      startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: 'b' } });
     }
   });
 
@@ -749,23 +735,18 @@
 
   const bootHash = location.hash.slice(1);
   if (/^duel=/.test(bootHash)) {
-    const code = bootHash.split('=')[1].toUpperCase();
+    const m = bootHash.match(/^duel=([A-Za-z0-9]+)(?:&s=(\d+))?(?:&t=(\d+))?/);
+    const code = m ? m[1].toUpperCase() : '';
     history.replaceState(null, '', location.pathname + '#duel');
     render();
-    setTimeout(async () => {
-      try {
-        const d = await MP.duelGet(code);
-        if (!d || d.ver !== 'eq1') return toast('كود غير صالح');
-        const nm = prompt('اكتب اسمك للدخول على التحدّي:', S.name || 'ضيف');
-        if (nm) { S.name = nm.slice(0, 20); save(); }
-        if (d.a.uid === MP.myUid()) {
-          const refs = d.q.map(byId).filter(Boolean);
-          return startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: 'a' } });
-        }
-        if (!d.b) await MP.duelJoin(code, myName());
-        const refs = d.q.map(byId).filter(Boolean);
-        startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: 'b' } });
-      } catch (e) { toast('تعذّر تحميل التحدّي'); }
+    setTimeout(() => {
+      if (!code) return;
+      if (m && m[2] !== undefined) return duelCompare(code, m[2], m[3]);
+      const nm = prompt('اكتب اسمك للدخول على التحدّي:', S.name || 'ضيف');
+      if (nm) { S.name = nm.slice(0, 20); save(); }
+      const refs = duelRefs(code);
+      if (!refs.length) return toast('كود غير صالح');
+      startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: 'b' } });
     }, 400);
   } else {
     render();
