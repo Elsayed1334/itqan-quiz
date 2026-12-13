@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-13T01:03:45.929Z",
+  "generated": "2026-12-13T01:04:30.162Z",
   "sessions": [
     {
       "id": "ifrs-2021-12",
@@ -45,6 +45,24 @@
       "cases": 5,
       "docx": "ifrs-2023-12.docx",
       "xlsx": "ifrs-2023-12.xlsx"
+    },
+    {
+      "id": "ifrs-2024-06",
+      "track": "ifrs",
+      "name": "أسئلة تدريبية بنمط دورة يونيو 2024",
+      "mcq": 25,
+      "cases": 5,
+      "docx": "ifrs-2024-06.docx",
+      "xlsx": "ifrs-2024-06.xlsx"
+    },
+    {
+      "id": "ifrs-2024-12",
+      "track": "ifrs",
+      "name": "أسئلة تدريبية بنمط دورة ديسمبر 2024",
+      "mcq": 25,
+      "cases": 5,
+      "docx": "ifrs-2024-12.docx",
+      "xlsx": "ifrs-2024-12.xlsx"
     }
   ]
 }
