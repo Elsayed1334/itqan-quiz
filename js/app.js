@@ -134,16 +134,10 @@
   // ---------- quiz session ----------
   let QS = null;
   function startQuiz(cfg) {
-    const EN = !!(window.EQ_I18N && window.EQ_I18N.lang === 'en');
-    const list = cfg.refs.map(r => {
-      const t = TOPICS[r.key], q = t.qs[r.i];
-      const useEn = EN && q.en && q.oen && q.oen.length === 4;
-      const optsArr = useEn ? q.oen : q.o;
-      const opts = shuffle(optsArr.map((txt, i) => ({ txt, ok: i === q.c })));
-      return { key: r.key, i: r.i, q: useEn ? q.en : q.q, e: (useEn && q.een) ? q.een : q.e, opts, topic: t.name };
-    });
+    const ords = cfg.refs.map(r => shuffle(TOPICS[r.key].qs[r.i].o.map((_, i) => i)));
+    const list = buildList(cfg.refs, ords);
     QS = {
-      list, i: 0, picks: new Array(list.length).fill(null), mode: cfg.mode, title: cfg.title,
+      list, refs: cfg.refs, ords, i: 0, picks: new Array(list.length).fill(null), mode: cfg.mode, title: cfg.title,
       limit: cfg.seconds || 0, left: cfg.seconds || 0, start: Date.now(), key: cfg.key || '',
       duel: cfg.duel || null, track: cfg.track || ''
     };
@@ -158,6 +152,24 @@
     }
     go('quiz');
   }
+  function buildList(refs, ords) {
+    const EN = !!(window.EQ_I18N && window.EQ_I18N.lang === 'en');
+    return refs.map((r, idx) => {
+      const t = TOPICS[r.key], q = t.qs[r.i];
+      const useEn = EN && q.en && q.oen && q.oen.length === 4;
+      const arr = useEn ? q.oen : q.o;
+      const ord = (ords && ords[idx]) || arr.map((_, i) => i);
+      const opts = ord.map(i => ({ txt: arr[i], ok: i === q.c }));
+      return { key: r.key, i: r.i, q: useEn ? q.en : q.q, e: (useEn && q.een) ? q.een : q.e, opts, topic: t.name };
+    });
+  }
+  function relangQuiz() {
+    if (!QS || !QS.refs) return;
+    QS.list = buildList(QS.refs, QS.ords);
+    if (location.hash.slice(1).split('/')[0] === 'quiz') renderQuiz();
+  }
+  window.EQ_ONLANG = relangQuiz;
+
   function stopTimer() { if (QS && QS._t) clearInterval(QS._t); }
 
   function renderQuiz() {
