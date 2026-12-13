@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-13T01:05:19.558Z",
+  "generated": "2026-12-13T01:06:57.320Z",
   "sessions": [
     {
       "id": "ifrs-2021-12",
@@ -81,6 +81,24 @@
       "cases": 4,
       "docx": "socpa-2022.docx",
       "xlsx": "socpa-2022.xlsx"
+    },
+    {
+      "id": "socpa-2023",
+      "track": "socpa",
+      "name": "أسئلة تدريبية بنمط دورة 2023 — SOCPA",
+      "mcq": 25,
+      "cases": 4,
+      "docx": "socpa-2023.docx",
+      "xlsx": "socpa-2023.xlsx"
+    },
+    {
+      "id": "socpa-2024",
+      "track": "socpa",
+      "name": "أسئلة تدريبية بنمط دورة 2024 — SOCPA",
+      "mcq": 25,
+      "cases": 4,
+      "docx": "socpa-2024.docx",
+      "xlsx": "socpa-2024.xlsx"
     }
   ]
 }
