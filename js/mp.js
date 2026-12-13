@@ -143,18 +143,21 @@
       const u = r.j.users[0];
       return { email: u.email, emailVerified: !!u.emailVerified, uid: u.localId };
     },
-    // synced progress: users/{uid} (needs verified email)
+    // تقدّم متزامن على مستند الشبكة zomala_users/{uid} — مسموح لأي حساب مسجّل على مستنده، من غير شرط تفعيل الإيميل
     async pullProgress() {
       const t = await acctToken();
-      const r = await f(FS + '/users/' + ACCT.uid, { headers: { Authorization: 'Bearer ' + t } });
+      const r = await f(FS + '/zomala_users/' + ACCT.uid, { headers: { Authorization: 'Bearer ' + t } });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error('E' + r.status);
-      return docOut(r.j);
+      const d = docOut(r.j) || {};
+      if (d.quiz) { try { return JSON.parse(d.quiz); } catch (e) { } }
+      return d;
     },
     async pushProgress(obj) {
       const t = await acctToken();
-      const body = { fields: encF(Object.assign({}, obj, { upd: Date.now() })) };
-      const r = await f(FS + '/users/' + ACCT.uid, { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const fields = encF({ quiz: JSON.stringify(obj), name: String(obj.name || ''), email: ACCT.email || '', updated: Date.now() });
+      const qs = 'updateMask.fieldPaths=quiz&updateMask.fieldPaths=name&updateMask.fieldPaths=email&updateMask.fieldPaths=updated';
+      const r = await f(FS + '/zomala_users/' + ACCT.uid + '?' + qs, { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
       if (!r.ok) throw new Error('E' + r.status);
       return true;
     },
