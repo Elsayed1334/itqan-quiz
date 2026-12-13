@@ -1,4 +1,4 @@
-const CACHE = 'eq-v23';
+const CACHE = 'eq-v24';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.json',
   './js/app.js', './js/mp.js', './js/i18n.js', './js/net.js',
