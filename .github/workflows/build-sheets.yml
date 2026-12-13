@@ -1,0 +1,26 @@
+name: build-sheets
+on:
+  push:
+    paths:
+      - 'data/**'
+      - 'tools/build-sheets.mjs'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm i docx@9 exceljs@4 --no-fund --no-audit
+      - run: node tools/build-sheets.mjs
+      - name: Commit sheets
+        run: |
+          git config user.name "itqan-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add sheets
+          git diff --quiet && echo "no changes" || git commit -m "تحديث ملفات Word و Excel للدورات"
+          git push
