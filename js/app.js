@@ -304,7 +304,7 @@
       ${TRACKS.map(t => `
         <button class="track" data-act="go" data-h="track/${t.id}">
           <div class="em">${t.id === 'ifrs' ? '<svg class="ic"><use href="#i-book"/></svg>' : '<svg class="ic"><use href="#i-card"/></svg>'}</div>
-          <div class="t-main"><b>${esc(t.name)}</b><span>${esc(t.sub)} · ${t.topics.length} معيار · ${countsFor(t.id)} سؤال</span></div>
+          <div class="t-main"><b>${esc(t.name)}</b><span>${esc(t.sub)} · ${t.topics.length} موضوع · ${countsFor(t.id)} سؤال</span></div>
           <div class="chev">‹</div>
         </button>`).join('')}
       <div class="card">
