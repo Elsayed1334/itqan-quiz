@@ -34,7 +34,7 @@
     const tr = TRACKS.find(t => t.id === sn.track);
     if (!tr) return;
     const key = sn.track + ':s-' + sn.id;
-    const qs = sn.mcq.map(q => ({ id: key, q: q.q, o: q.o, c: q.c, e: q.e }));
+    const qs = sn.mcq.map(q => ({ id: key, q: q.q, o: q.o, c: q.c, e: q.e, en: q.en, oen: q.oen, een: q.een }));
     qs.forEach((q, i) => { q.id = key + ':' + i; });
     TOPICS[key] = { trackId: sn.track, trackName: tr.name, id: 's-' + sn.id, key, name: sn.name, qs };
     TIDS[sn.track].push(key);
@@ -166,7 +166,7 @@
     const it = QS.list[QS.i];
     const picked = QS.picks[QS.i];
     const practice = QS.mode === 'practice';
-    const letters = ['أ', 'ب', 'ج', 'د', 'هـ'];
+    const letters = (window.EQ_I18N && window.EQ_I18N.lang === 'en') ? ['A', 'B', 'C', 'D', 'E'] : ['أ', 'ب', 'ج', 'د', 'هـ'];
     view.innerHTML = `
       <div class="q-head">
         <button class="back" data-act="quit">← خروج</button>
