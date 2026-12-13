@@ -173,10 +173,11 @@ p{margin:.35em 0}
 .track .em .ic{width:24px;height:24px}
 .topic .t-name{position:relative}
 
-/* روابط المواقع الشقيقة */
-.xlinks{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:center;
-  padding:14px 12px 6px;font-size:.82rem;color:var(--muted)}
-.xlinks .xl-t{font-weight:700;color:#33415c}
-.xlinks a{color:var(--navy3);text-decoration:none;background:#fff;border:1px solid var(--line);
-  border-radius:999px;padding:6px 12px;font-weight:600}
-.xlinks a.cur{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
+
+/* شريط مواقع شبكة إتقان */
+.xnet{display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;
+  padding:6px 12px;background:#eef2f7;border-bottom:1px solid var(--line);font-size:11.5px}
+.xnet b{font-size:11.5px;color:#33415c;font-weight:700;margin-inline-end:4px}
+.xnet a{text-decoration:none;color:var(--navy3);background:#fff;border:1px solid #cfd9e8;
+  border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600}
+.xnet a.cur{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
