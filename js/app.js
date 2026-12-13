@@ -1,0 +1,703 @@
+/* إتقان كويز — ETQAN QUIZ
+   تطبيق تدريب على IFRS و SOCPA: تدريب حسب المعيار، امتحان شامل، تحدّي بين الزوار، لوحة ترتيب.
+   ملاحظة: كل الأسئلة مؤلَّفة داخل التطبيق بأسلوب الامتحان، وليست أسئلة رسمية من الجهات المصدرة. */
+(function () {
+  'use strict';
+  const view = document.getElementById('view');
+  const RAW = (window.EQ_DATA || []);
+  const TRACKS = [];
+  const _byId = {};
+  RAW.forEach(t => {
+    if (!_byId[t.id]) { _byId[t.id] = { id: t.id, name: t.name, sub: t.sub, topics: [] }; TRACKS.push(_byId[t.id]); }
+    (t.topics || []).forEach(tp => _byId[t.id].topics.push(tp));
+  });
+  const TOPICS = {};   // topicId -> {trackId, trackName, id, name, qs:[{id,q,o,c,e}]}
+  const TIDS = {};     // trackId -> [topicId]
+  const ALLQ = [];     // [{tid, qi, id}]
+  let TOTALQ = 0;
+
+  TRACKS.forEach(t => {
+    TIDS[t.id] = [];
+    t.topics.forEach(tp => {
+      const key = t.id + ':' + tp.id;
+      tp.qs.forEach((q, i) => { q.id = key + ':' + i; });
+      TOPICS[key] = { trackId: t.id, trackName: t.name, id: tp.id, key, name: tp.name, qs: tp.qs };
+      TIDS[t.id].push(key);
+      tp.qs.forEach((q, i) => ALLQ.push({ key, i }));
+      TOTALQ += tp.qs.length;
+    });
+  });
+
+  // ---------- state ----------
+  const SK = 'eq-state-v1';
+  const def = { name: '', points: 0, solved: {}, streakDay: '', streakN: 0, best: {}, history: [], lastDaily: '', lastWeek: '' };
+  let S = load();
+  function load() {
+    try { return Object.assign({}, def, JSON.parse(localStorage.getItem(SK) || '{}')); }
+    catch (e) { return Object.assign({}, def); }
+  }
+  function save() { try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e) { } paintPts(); }
+  function paintPts() {
+    const b = document.getElementById('pts-badge');
+    if (b) b.textContent = (S.points || 0).toLocaleString('ar-EG');
+  }
+  const today = () => {
+    const d = new Date(Date.now() + 3 * 3600e3); // توقيت الرياض
+    return d.toISOString().slice(0, 10);
+  };
+  function weekKey() {
+    const d = new Date(Date.now() + 3 * 3600e3);
+    const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    const day = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - day);
+    const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    const wk = Math.ceil(((t - y0) / 86400000 + 1) / 7);
+    return t.getUTCFullYear() + '-W' + String(wk).padStart(2, '0');
+  }
+  const myName = () => (S.name && S.name.trim()) || 'ضيف';
+
+  // ---------- helpers ----------
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function toast(msg) {
+    let t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600);
+  }
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function seedRnd(seed) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return function () { h ^= h << 13; h >>>= 0; h ^= h >> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+  }
+  function fmtTime(s) { const m = Math.floor(s / 60), x = s % 60; return m + ':' + String(x).padStart(2, '0'); }
+  function go(h) { location.hash = h; }
+
+  // ---------- data selection ----------
+  function pickFromTopic(key, n) {
+    const t = TOPICS[key]; if (!t) return [];
+    const idx = shuffle(t.qs.map((_, i) => i)).slice(0, n);
+    return idx.map(i => ({ key, i }));
+  }
+  function pickMixed(n, seed) {
+    const pool = ALLQ;
+    if (seed) {
+      const r = seedRnd(seed); const a = pool.slice();
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; }
+      return a.slice(0, n);
+    }
+    return shuffle(pool).slice(0, n);
+  }
+  function pickTrack(trackId, n, seed) {
+    const pool = ALLQ.filter(r => TOPICS[r.key].trackId === trackId);
+    if (seed) {
+      const r = seedRnd(seed); const a = pool.slice();
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; }
+      return a.slice(0, n);
+    }
+    return shuffle(pool).slice(0, n);
+  }
+  const MOCKS = [];
+  [['ifrs', 6, 'امتحان IFRS شامل'], ['socpa', 4, 'امتحان SOCPA شامل']].forEach(([t, n, nm]) => {
+    for (let i = 1; i <= n; i++) MOCKS.push({ id: t + '-' + i, track: t, name: nm + ' ' + i, seed: 'eq-mock-' + t + '-' + i });
+  });
+  function mockRefs(m) { return pickTrack(m.track, 25, m.seed); }
+  function qOf(ref) { const t = TOPICS[ref.key]; return t ? { t, q: t.qs[ref.i] } : null; }
+  function byId(qid) {
+    const parts = String(qid).split(':'); // track:topic:idx
+    if (parts.length < 3) return null;
+    const key = parts[0] + ':' + parts[1]; const i = +parts[2];
+    const t = TOPICS[key]; if (!t || !t.qs[i]) return null;
+    return { key, i };
+  }
+  function countsFor(trackId) {
+    let n = 0; TIDS[trackId].forEach(k => n += TOPICS[k].qs.length);
+    return n;
+  }
+
+  // ---------- quiz session ----------
+  let QS = null;
+  function startQuiz(cfg) {
+    const list = cfg.refs.map(r => {
+      const t = TOPICS[r.key], q = t.qs[r.i];
+      const opts = shuffle(q.o.map((txt, i) => ({ txt, ok: i === q.c })));
+      return { key: r.key, i: r.i, q: q.q, e: q.e, opts, topic: t.name };
+    });
+    QS = {
+      list, i: 0, picks: new Array(list.length).fill(null), mode: cfg.mode, title: cfg.title,
+      limit: cfg.seconds || 0, left: cfg.seconds || 0, start: Date.now(), key: cfg.key || '',
+      duel: cfg.duel || null, track: cfg.track || ''
+    };
+    if (QS.limit) {
+      clearInterval(QS._t);
+      QS._t = setInterval(() => {
+        QS.left--;
+        const el = document.getElementById('q-timer');
+        if (el) { el.textContent = fmtTime(Math.max(0, QS.left)); el.classList.toggle('warn', QS.left <= 60); }
+        if (QS.left <= 0) { clearInterval(QS._t); finishQuiz(true); }
+      }, 1000);
+    }
+    go('quiz');
+  }
+  function stopTimer() { if (QS && QS._t) clearInterval(QS._t); }
+
+  function renderQuiz() {
+    if (!QS) return go('home');
+    if (QS.i >= QS.list.length) return finishQuiz(false);
+    const it = QS.list[QS.i];
+    const picked = QS.picks[QS.i];
+    const practice = QS.mode === 'practice';
+    const letters = ['أ', 'ب', 'ج', 'د', 'هـ'];
+    view.innerHTML = `
+      <div class="q-head">
+        <button class="back" data-act="quit">← خروج</button>
+        <div class="progress"><i style="width:${Math.round((QS.i / QS.list.length) * 100)}%"></i></div>
+        ${QS.limit ? `<div class="timer" id="q-timer">${fmtTime(Math.max(0, QS.left))}</div>` : `<div class="pill">${QS.i + 1}/${QS.list.length}</div>`}
+      </div>
+      <div class="card">
+        <div class="muted small">${esc(QS.title)} · ${esc(it.topic)}</div>
+        <div class="q-text">${esc(it.q)}</div>
+        ${it.opts.map((o, k) => {
+      let cls = 'opt';
+      if (picked !== null) {
+        if (practice) { if (o.ok) cls += ' correct'; else if (k === picked) cls += ' wrong'; }
+        else if (k === picked) cls += ' sel';
+      }
+      return `<button class="${cls}" data-act="pick" data-k="${k}" ${picked !== null && practice ? 'disabled' : ''}>
+            <span class="k">${letters[k]}</span><span>${esc(o.txt)}</span></button>`;
+    }).join('')}
+        ${picked !== null && practice ? `<div class="explain ${it.opts[picked].ok ? 'ok' : 'no'}">
+            ${it.opts[picked].ok ? 'إجابة صحيحة.' : 'الإجابة الصحيحة: ' + esc(it.opts.find(o => o.ok).txt)}
+            ${it.e ? '<br>' + esc(it.e) : ''}</div>` : ''}
+      </div>
+      <div class="q-foot">
+        ${picked === null ? `<button class="btn gold" data-act="pick-none" ${QS.mode === 'exam' || QS.mode === 'daily' || QS.mode === 'duel' ? '' : 'disabled'}>تخطي</button>` : ''}
+        <button class="btn" data-act="next" ${picked === null && practice ? 'disabled' : ''}>${QS.i === QS.list.length - 1 ? 'إنهاء وعرض النتيجة' : 'التالي'}</button>
+      </div>
+      <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان كويز.</p>`;
+  }
+
+  function pick(k) {
+    if (!QS) return;
+    const it = QS.list[QS.i];
+    if (QS.picks[QS.i] !== null && QS.mode === 'practice') return;
+    QS.picks[QS.i] = k;
+    if (QS.mode === 'practice') {
+      const ok = it.opts[k].ok;
+      if (ok) { S.points += 10; const id = it.key + ':' + it.i; S.solved[id] = (S.solved[id] || 0) + 1; }
+      save();
+      renderQuiz();
+    } else {
+      renderQuiz();
+    }
+  }
+  function next() {
+    if (!QS) return;
+    QS.i++;
+    if (QS.i >= QS.list.length) finishQuiz(false); else renderQuiz();
+  }
+  function finishQuiz(auto) {
+    if (!QS) return;
+    stopTimer();
+    const total = QS.list.length;
+    let score = 0;
+    QS.list.forEach((it, idx) => { const p = QS.picks[idx]; if (p !== null && it.opts[p].ok) score++; });
+    const secs = Math.max(1, Math.round((Date.now() - QS.start) / 1000));
+    const pct = Math.round((score / total) * 100);
+    const mode = QS.mode;
+
+    if (mode !== 'duel') { S.points += score * 2; }
+    // streak
+    const d = today();
+    if (S.streakDay !== d) { S.streakDay = d; S.streakN = (S.streakN || 0) + 1; }
+    S.history.unshift({ d: Date.now(), mode, title: QS.title, score, total, secs });
+    S.history = S.history.slice(0, 40);
+    save();
+    const qsRef = QS; QS = null;
+
+    const boardKey = mode === 'daily' ? 'EQ-D-' + d : (mode === 'weekly' ? 'EQ-W-' + weekKey() : '');
+    const after = () => {
+      view.innerHTML = `
+        <div class="card center">
+          <div class="score-ring" style="--p:${pct}"><b>${score}/${total}</b><span>${pct}%</span></div>
+          <h2>${pct >= 80 ? 'ممتاز، نتيجة قوية' : pct >= 60 ? 'جيد جدًا' : pct >= 40 ? 'مقبول، كمّل تدريب' : 'محتاج مراجعة'}</h2>
+          <p class="muted">${esc(qsRef.title)}${auto ? ' · انتهى الوقت' : ''}</p>
+          <p class="muted small">الوقت: ${fmtTime(secs)} · +${mode === 'duel' ? 0 : score * 2} نقطة</p>
+          ${boardKey ? `<p class="pill">${mode === 'daily' ? 'تم تسجيل نتيجتك في لوحة ترتيب اليوم' : 'تم تسجيل نتيجتك في لوحة ترتيب الأسبوع'}</p>` : ''}
+          ${qsRef.duel ? `<div class="divider"></div><div id="duel-box" class="muted small">جاري انتظار نتيجة المنافس…</div>` : ''}
+        </div>
+        <div class="card">
+          <h3>مراجعة الأسئلة</h3>
+          ${qsRef.list.map((it, idx) => {
+        const p = qsRef.picks[idx]; const ok = p !== null && it.opts[p].ok;
+        return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+              <div style="font-weight:600;font-size:.92rem">${ok ? '<svg class="ic" style="display:inline-block;vertical-align:-4px;color:var(--ok)"><use href="#i-check"/></svg>' : '<svg class="ic" style="display:inline-block;vertical-align:-4px;color:var(--bad)"><use href="#i-x"/></svg>'} ${esc(it.q)}</div>
+              <div class="small" style="color:${ok ? 'var(--ok)' : 'var(--bad)'}">إجابتك: ${p === null ? 'لم تُجب' : esc(it.opts[p].txt)}</div>
+              ${ok ? '' : `<div class="small" style="color:var(--ok)">الصحيح: ${esc(it.opts.find(o => o.ok).txt)}</div>`}
+              ${it.e ? `<div class="small muted">${esc(it.e)}</div>` : ''}
+            </div>`;
+      }).join('')}
+        </div>
+        <div class="grid2">
+          <button class="btn" data-act="home">الرئيسية</button>
+          <button class="btn ghost" data-act="again">إعادة</button>
+        </div>
+        <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان كويز.</p>`;
+      window.scrollTo(0, 0);
+
+      if (qsRef.duel) {
+        MP.duelScore(qsRef.duel.code, qsRef.duel.side, myName(), score, secs)
+          .then(() => pollDuel(qsRef.duel.code))
+          .catch(() => { const b = document.getElementById('duel-box'); if (b) b.textContent = 'تعذّر إرسال نتيجتك — تأكد من الاتصال.'; });
+      }
+    };
+
+    if (boardKey) {
+      MP.boardSubmit(boardKey, myName(), score, total, secs).then(after).catch(after);
+    } else after();
+  }
+
+  // ---------- duel ----------
+  let duelPoll = null;
+  function pollDuel(code) {
+    clearTimeout(duelPoll);
+    let tries = 0;
+    const tick = async () => {
+      tries++;
+      let d = null;
+      try { d = await MP.duelGet(code); } catch (e) { d = null; }
+      const box = document.getElementById('duel-box');
+      if (!box) return;
+      if (d) {
+        const w = MP.duelWinner(d);
+        box.innerHTML = `
+          <div style="text-align:right">
+            <div class="lb"><div class="rk">1</div><div class="nm">${esc(d.a.name)}</div><div class="sc">${d.a.s < 0 ? '—' : d.a.s + '/10'}</div></div>
+            ${d.b ? `<div class="lb"><div class="rk">2</div><div class="nm">${esc(d.b.name)}</div><div class="sc">${d.b.s < 0 ? 'بانتظار اللعب' : d.b.s + '/10'}</div></div>` : '<p class="muted small">لم ينضم أحد بعد — ابعت الكود لصاحبك.</p>'}
+            ${w ? `<p class="center" style="margin-top:10px;font-weight:800;color:var(--navy)">${w === 'tie' ? 'تعادل' : 'الفائز: ' + esc((w === 'a' ? d.a : d.b).name)}</p>` : ''}
+          </div>`;
+      }
+      if (tries < 40) duelPoll = setTimeout(tick, 4000);
+    };
+    tick();
+  }
+
+  // ---------- views ----------
+  function vHome() {
+    const solved = Object.keys(S.solved).length;
+    view.innerHTML = `
+      <div class="hero">
+        <h1>جاهز تختبر مستواك؟</h1>
+        <p>بنك أسئلة تدريبية بأسلوب امتحانات IFRS و SOCPA، امتحانات شاملة، وتحدّي مباشر مع زملائك.</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn gold" data-act="go" data-h="tracks">ابدأ التدريب</button>
+          <button class="btn ghost" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)" data-act="go" data-h="duel">تحدّي صاحبك</button>
+        </div>
+        <div class="hero-stats">
+          <div><b>${TOTALQ}</b>سؤال مؤلَّف</div>
+          <div><b>${solved}</b>سؤال حلّيته</div>
+          <div><b>${S.points.toLocaleString('ar-EG')}</b>نقطة</div>
+          <div><b>${S.streakN || 0}</b>يوم متواصل</div>
+        </div>
+      </div>
+      ${TRACKS.map(t => `
+        <button class="track" data-act="go" data-h="track/${t.id}">
+          <div class="em">${t.id === 'ifrs' ? '<svg class="ic"><use href="#i-book"/></svg>' : '<svg class="ic"><use href="#i-card"/></svg>'}</div>
+          <div class="t-main"><b>${esc(t.name)}</b><span>${esc(t.sub)} · ${t.topics.length} معيار · ${countsFor(t.id)} سؤال</span></div>
+          <div class="chev">‹</div>
+        </button>`).join('')}
+      <div class="card">
+        <h3>امتحانات شاملة</h3>
+        <p class="muted small">${MOCKS.length} امتحانات جاهزة بنفس أسلوب الامتحان: ٢٥ سؤال و٤٥ دقيقة، ونتيجة بتفصيل كل معيار.</p>
+        <div class="grid2" style="margin-top:8px">
+          <button class="btn sm" data-act="go" data-h="exams">كل الامتحانات (${MOCKS.length})</button>
+          <button class="btn ghost sm" data-act="exam" data-t="ifrs">امتحان سريع IFRS</button>
+        </div>
+      </div>
+      <div class="notice">
+        <b>عن الأسئلة:</b> كل الأسئلة هنا مؤلَّفة داخل إتقان كويز بنفس شكل وصعوبة الامتحان، ومكتوب عليها «أسئلة تدريبية بأسلوب الامتحان». لا ننشر أسئلة امتحانات رسمية لأن حقوقها للجهات المصدرة (ACCA / SOCPA).
+      </div>`;
+  }
+
+  function vTracks() {
+    view.innerHTML = `<h1>التدريب حسب المعيار</h1>
+      <p class="muted small">اختار المسار، بعدين المعيار، وابدأ ١٠ أسئلة أو المعيار كله.</p>
+      ${TRACKS.map(t => `
+        <div class="card">
+          <div class="row between"><h3 style="margin:0">${esc(t.name)}</h3><span class="badge soft">${countsFor(t.id)} سؤال</span></div>
+          <div style="margin-top:6px">
+            ${t.topics.map(tp => {
+        const k = t.id + ':' + tp.id; const done = tp.qs.filter(q => S.solved[q.id]).length;
+        return `<button class="topic" data-act="go" data-h="topic/${t.id}/${tp.id}">
+                <div class="t-name">${esc(tp.name)}<div class="bar"><i style="width:${Math.round(done / tp.qs.length * 100)}%"></i></div></div>
+                <span class="t-count">${tp.qs.length}</span></button>`;
+      }).join('')}
+          </div>
+        </div>`).join('')}`;
+  }
+
+  function vTopic(trackId, topicId) {
+    const key = trackId + ':' + topicId; const t = TOPICS[key];
+    if (!t) return go('tracks');
+    const done = t.qs.filter(q => S.solved[q.id]).length;
+    view.innerHTML = `
+      <button class="back" data-act="go" data-h="track/${trackId}">→ ${esc(t.trackName)}</button>
+      <div class="card">
+        <h2>${esc(t.name)}</h2>
+        <p class="muted small">${t.qs.length} سؤال · حلّيت ${done}</p>
+        <div class="grid2" style="margin-top:10px">
+          <button class="btn" data-act="practice" data-k="${key}" data-n="10">١٠ أسئلة</button>
+          <button class="btn ghost" data-act="practice" data-k="${key}" data-n="${t.qs.length}">كل الأسئلة</button>
+        </div>
+        <div class="divider"></div>
+        <button class="btn gold" data-act="exam" data-t="${trackId}" data-k="${key}">امتحان على المعيار (١٠ أسئلة بمؤقّت)</button>
+      </div>
+      <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان كويز.</p>`;
+  }
+
+  function vExams() {
+    view.innerHTML = `<h1>الامتحانات الشاملة</h1>
+      <p class="muted small">${MOCKS.length} امتحانات جاهزة، كل امتحان ٢٥ سؤال بمؤقّت ٤٥ دقيقة، والنتيجة بتفصيل كل معيار. الأسئلة مؤلَّفة بأسلوب الامتحان.</p>
+      ${['ifrs', 'socpa'].map(t => `<div class="card"><h3>${t === 'ifrs' ? 'IFRS' : 'SOCPA'}</h3>
+        ${MOCKS.filter(m => m.track === t).map(m => `<div class="topic"><div class="t-name">${esc(m.name)}<div class="muted small">٢٥ سؤال · ٤٥ دقيقة</div></div>
+          <button class="btn sm" data-act="mock" data-id="${m.id}">ابدأ</button></div>`).join('')}
+      </div>`).join('')}
+      <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان كويز.</p>`;
+  }
+
+  function vDuel() {
+    view.innerHTML = `
+      <h1>تحدّي بين الزوار</h1>
+      <p class="muted small">اعمل تحدّي، ابعت الكود لصاحبك، وكل واحد يجاوب نفس ١٠ أسئلة — الأعلى نتيجة (والأسرع عند التعادل) يفوز.</p>
+      <div class="card">
+        <h3>اعمل تحدّي جديد</h3>
+        <div class="field"><label>المسار</label>
+          <select id="duel-track">
+            <option value="mix">مختلط (IFRS + SOCPA)</option>
+            <option value="ifrs">IFRS</option>
+            <option value="socpa">SOCPA</option>
+          </select></div>
+        <button class="btn gold" data-act="duel-create">إنشاء كود تحدّي</button>
+      </div>
+      <div class="card">
+        <h3>عندك كود؟</h3>
+        <div class="field"><label>كود التحدّي</label><input id="duel-code" placeholder="مثال: K7M2QP" maxlength="6" style="text-align:center;letter-spacing:.2em;font-weight:700"></div>
+        <button class="btn" data-act="duel-join">دخول التحدّي</button>
+      </div>`;
+  }
+
+  async function vBoard(tab) {
+    tab = tab || 'daily';
+    const key = tab === 'daily' ? 'EQ-D-' + today() : 'EQ-W-' + weekKey();
+    view.innerHTML = `
+      <h1>لوحة الترتيب</h1>
+      <div class="tabs2">
+        <button class="${tab === 'daily' ? 'on' : ''}" data-act="board-tab" data-tab="daily">اليوم</button>
+        <button class="${tab === 'weekly' ? 'on' : ''}" data-act="board-tab" data-tab="weekly">هذا الأسبوع</button>
+        <button class="${tab === 'me' ? 'on' : ''}" data-act="board-tab" data-tab="me">أفضلي</button>
+      </div>
+      <div id="board-body"><div class="card center muted">جاري التحميل…</div></div>`;
+
+    const body = document.getElementById('board-body');
+    if (tab === 'me') {
+      const hist = S.history.filter(h => h.mode !== 'duel').slice(0, 15);
+      body.innerHTML = `<div class="card">
+        <div class="row between"><span>نقاطك</span><b>${S.points.toLocaleString('ar-EG')}</b></div>
+        <div class="row between"><span>أسئلة حلّلتها</span><b>${Object.keys(S.solved).length}</b></div>
+        <div class="row between"><span>أيام متواصلة</span><b>${S.streakN || 0}</b></div>
+      </div>
+      <div class="card"><h3>آخر المحاولات</h3>
+        ${hist.length ? hist.map(h => `<div class="lb"><div class="rk">${h.score}/${h.total}</div><div class="nm">${esc(h.title)}</div><div class="tm">${fmtTime(h.secs)}</div></div>`).join('') : '<p class="muted small">لسه مفيش محاولات — ابدأ تدريب.</p>'}
+      </div>`;
+      return;
+    }
+    try {
+      const rows = await MP.board(key);
+      const mine = MP.myUid();
+      body.innerHTML = `<div class="card">
+        <p class="muted small">${tab === 'daily' ? 'تحدّي اليوم: ٢٠ سؤال مختلط — كل واحد ليه محاولة واحدة في اليوم.' : 'تحدّي الأسبوع: ٢٠ سؤال مختلط — محاولة واحدة في الأسبوع.'}</p>
+        ${rows.length ? rows.map((r, i) => `<div class="lb ${r.uid === mine ? 'me' : ''}">
+            <div class="rk ${i < 3 ? 'g' + (i + 1) : ''}">${i + 1}</div>
+            <div class="nm">${esc(r.name || 'مشارك')}</div>
+            <div><div class="sc">${r.s}/${r.n}</div><div class="tm">${fmtTime(r.t || 0)}</div></div>
+          </div>`).join('') : '<p class="muted small">لسه محدش سجّل نتيجة — كن الأول!</p>'}
+      </div>
+      <button class="btn gold" data-act="daily-run">${tab === 'daily' ? 'ابدأ تحدّي اليوم' : 'ابدأ تحدّي الأسبوع'}</button>`;
+    } catch (e) {
+      body.innerHTML = `<div class="card center muted">تعذّر تحميل اللوحة (مشكلة اتصال). جرّب تاني بعد شوية.</div>`;
+    }
+  }
+
+  function vAccount() {
+    const a = MP.acctInfo();
+    view.innerHTML = `
+      <h1>حسابي</h1>
+      <div class="card">
+        <h3>اسمك في اللوحة</h3>
+        <div class="field"><label>الاسم (يظهر للمنافسين)</label><input id="acc-name" value="${esc(S.name)}" maxlength="20" placeholder="مثال: السيد إبراهيم"></div>
+        <button class="btn" data-act="save-name">حفظ الاسم</button>
+      </div>
+      ${a ? `<div class="card">
+          <h3>الحساب</h3>
+          <p class="small">${esc(a.email)}</p>
+          <p class="small muted" id="verify-state">جاري التحقق…</p>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn sm" data-act="sync">مزامنة تقدّمي</button>
+            <button class="btn ghost sm" data-act="signout">تسجيل خروج</button>
+          </div>
+          <div style="margin-top:8px"><button class="btn-link" data-act="verify">إرسال رابط تأكيد الإيميل</button></div>
+        </div>` : `<div class="card">
+          <h3>حساب بالإيميل (اختياري)</h3>
+          <p class="muted small">الضيف بيحفظ تقدّمه على الجهاز. لو عملت حساب بالإيميل، تقدّمك يتزامن مع كل أجهزتك.</p>
+          <div class="tabs2" style="margin-top:8px">
+            <button class="on" data-act="auth-tab" data-tab="in" id="tab-in">دخول</button>
+            <button data-act="auth-tab" data-tab="up" id="tab-up">حساب جديد</button>
+          </div>
+          <div class="field"><label>الإيميل</label><input id="acc-email" type="email" inputmode="email" dir="ltr" placeholder="you@example.com"></div>
+          <div class="field"><label>كلمة المرور</label><input id="acc-pass" type="password" minlength="6" dir="ltr"></div>
+          <button class="btn gold" data-act="auth-go" data-mode="in">تسجيل الدخول</button>
+          <div class="center" style="margin-top:6px"><button class="btn-link" data-act="reset">نسيت كلمة المرور</button></div>
+        </div>`}
+      <div class="notice">
+        <b>عن المحتوى:</b> الأسئلة مؤلَّفة داخل إتقان كويز بأسلوب امتحانات IFRS و SOCPA، وليست منقولة من امتحانات رسمية. المحتوى التدريبي مش بديل عن كتب الهيئات أو مذكّرات ACCA.
+      </div>
+      <p class="foot-note">إتقان كويز v1.0 · جزء من عائلة إتقان</p>`;
+
+    if (a) MP.me().then(m => {
+      const el = document.getElementById('verify-state');
+      if (!el) return;
+      el.textContent = m && m.emailVerified ? 'الإيميل مؤكَّد — المزامنة شغّالة.' : 'الإيميل مش مؤكَّد — افتح رابط التأكيد في بريدك، بعدها اعمل مزامنة.';
+    }).catch(() => { });
+  }
+
+  // ---------- account actions ----------
+  async function authGo(mode) {
+    const email = (document.getElementById('acc-email') || {}).value || '';
+    const pass = (document.getElementById('acc-pass') || {}).value || '';
+    if (!email || !pass) return toast('اكتب الإيميل وكلمة المرور');
+    try {
+      if (mode === 'up') await MP.signUp(email.trim(), pass); else await MP.signIn(email.trim(), pass);
+      toast(mode === 'up' ? 'تم إنشاء الحساب — أكّد إيميلك للمزامنة' : 'تم تسجيل الدخول');
+      if (mode === 'up') { try { await MP.sendVerify(); } catch (e) { } }
+      render();
+    } catch (e) { toast(e.message || 'تعذّر تسجيل الدخول'); }
+  }
+  async function syncProgress() {
+    try {
+      const m = await MP.me();
+      if (!m || !m.emailVerified) { toast('أكّد الإيميل الأول من بريدك، بعدها اعمل مزامنة'); return; }
+      const remote = await MP.pullProgress();
+      if (remote) {
+        S.points = Math.max(S.points, remote.points || 0);
+        if (remote.solved && typeof remote.solved === 'object') {
+          Object.keys(remote.solved).forEach(k => { S.solved[k] = Math.max(S.solved[k] || 0, remote.solved[k] || 0); });
+        }
+        if (remote.best) Object.keys(remote.best).forEach(k => { S.best[k] = Math.max(S.best[k] || 0, remote.best[k] || 0); });
+        S.streakN = Math.max(S.streakN || 0, remote.streakN || 0);
+      }
+      save();
+      await MP.pushProgress({ points: S.points, solved: S.solved, best: S.best, streakN: S.streakN, name: S.name });
+      toast('تمت المزامنة');
+      render();
+    } catch (e) { toast('تعذّرت المزامنة — جرّب تاني'); }
+  }
+
+  // ---------- router ----------
+  function render() {
+    paintPts();
+    const h = (location.hash || '#home').slice(1);
+    const parts = h.split('/');
+    const cur = parts[0] || 'home';
+    document.querySelectorAll('.tab').forEach(b => {
+      const t = b.dataset.go;
+      b.classList.toggle('active', t === cur || (t === 'tracks' && (cur === 'track' || cur === 'topic')));
+    });
+    if (cur === 'home') vHome();
+    else if (cur === 'tracks') vTracks();
+    else if (cur === 'track') vTracks();
+    else if (cur === 'topic') vTopic(parts[1], parts[2]);
+    else if (cur === 'quiz') renderQuiz();
+    else if (cur === 'exams') vExams();
+    else if (cur === 'duel') vDuel();
+    else if (cur === 'board') vBoard(parts[1]);
+    else if (cur === 'account') vAccount();
+    else vHome();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- events ----------
+  document.addEventListener('click', async (ev) => {
+    const el = ev.target.closest('[data-act],[data-go]');
+    if (!el) return;
+    if (el.dataset.go) {
+      if (QS) { stopTimer(); QS = null; }
+      return go(el.dataset.go);
+    }
+    const act = el.dataset.act;
+    if (act === 'go') { if (QS) { stopTimer(); QS = null; } go(el.dataset.h); }
+    else if (act === 'home') { if (QS) { stopTimer(); QS = null; } go('home'); }
+    else if (act === 'quit') { stopTimer(); QS = null; go('home'); }
+    else if (act === 'pick') pick(+el.dataset.k);
+    else if (act === 'pick-none') { QS.picks[QS.i] = null; next(); }
+    else if (act === 'next') next();
+    else if (act === 'again') { startQuiz({ refs: QS_LAST.refs, mode: QS_LAST.mode, title: QS_LAST.title, seconds: QS_LAST.seconds }); }
+    else if (act === 'practice') {
+      const key = el.dataset.k, n = +el.dataset.n;
+      const refs = pickFromTopic(key, n);
+      QS_LAST = { refs, mode: 'practice', title: TOPICS[key].name, seconds: 0 };
+      startQuiz(QS_LAST);
+    }
+    else if (act === 'exam') {
+      const t = el.dataset.t, k = el.dataset.k;
+      let refs;
+      if (k) { refs = pickFromTopic(k, 10); QS_LAST = { refs, mode: 'practice', title: 'امتحان: ' + TOPICS[k].name, seconds: 12 * 60 }; }
+      else {
+        const pool = [];
+        TIDS[t].forEach(key => pool.push(key));
+        const chosen = [];
+        const per = Math.ceil(25 / pool.length);
+        pool.forEach(key => { chosen.push(...pickFromTopic(key, per)); });
+        refs = shuffle(chosen).slice(0, 25);
+        QS_LAST = { refs, mode: 'exam', title: 'امتحان شامل ' + (t === 'ifrs' ? 'IFRS' : 'SOCPA'), seconds: 45 * 60 };
+      }
+      startQuiz(QS_LAST);
+    }
+    else if (act === 'mock') {
+      const m = MOCKS.find(x => x.id === el.dataset.id);
+      if (!m) return;
+      QS_LAST = { refs: mockRefs(m), mode: 'exam', title: m.name, seconds: 45 * 60 };
+      startQuiz(QS_LAST);
+    }
+    else if (act === 'daily-run') {
+      const isDaily = el.textContent.indexOf('اليوم') >= 0;
+      const mode = isDaily ? 'daily' : 'weekly';
+      const key = isDaily ? 'EQ-D-' + today() : 'EQ-W-' + weekKey();
+      const seed = key;
+      const refs = pickMixed(20, seed);
+      QS_LAST = { refs, mode, title: isDaily ? 'تحدّي اليوم' : 'تحدّي الأسبوع', seconds: 20 * 60 };
+      startQuiz(QS_LAST);
+    }
+    else if (act === 'board-tab') vBoard(el.dataset.tab);
+    else if (act === 'save-name') {
+      const v = (document.getElementById('acc-name') || {}).value || '';
+      S.name = v.trim().slice(0, 20); save(); toast('تم حفظ الاسم');
+      render();
+    }
+    else if (act === 'auth-tab') {
+      document.querySelectorAll('.tabs2 [data-act="auth-tab"]').forEach(b => b.classList.toggle('on', b === el));
+      const btn = document.querySelector('[data-act="auth-go"]');
+      if (btn) { btn.dataset.mode = el.dataset.tab; btn.textContent = el.dataset.tab === 'up' ? 'إنشاء الحساب' : 'تسجيل الدخول'; }
+    }
+    else if (act === 'auth-go') authGo(el.dataset.mode);
+    else if (act === 'signout') { await MP.signOut(); toast('تم تسجيل الخروج'); render(); }
+    else if (act === 'sync') syncProgress();
+    else if (act === 'verify') {
+      try { await MP.sendVerify(); toast('اتبعت رابط التأكيد على إيميلك'); } catch (e) { toast(e.message || 'تعذّر الإرسال'); }
+    }
+    else if (act === 'reset') {
+      const email = (document.getElementById('acc-email') || {}).value || '';
+      if (!email) return toast('اكتب إيميلك الأول');
+      try { await MP.sendReset(email.trim()); toast('اتبعت رابط إعادة تعيين كلمة المرور'); } catch (e) { toast(e.message || 'تعذّر الإرسال'); }
+    }
+    else if (act === 'duel-create') {
+      const track = (document.getElementById('duel-track') || {}).value || 'mix';
+      let refs;
+      if (track === 'mix') refs = pickMixed(10);
+      else {
+        const pool = [];
+        TIDS[track].forEach(k => pool.push(k));
+        const per = Math.max(1, Math.ceil(10 / pool.length));
+        const chosen = [];
+        pool.forEach(k => chosen.push(...pickFromTopic(k, per)));
+        refs = shuffle(chosen).slice(0, 10);
+      }
+      const ids = refs.map(r => r.key + ':' + r.i);
+      try {
+        const code = await MP.duelCreate(myName(), ids, 'eq1');
+        const link = location.origin + location.pathname + '#duel=' + code;
+        view.innerHTML = `<h1>تم إنشاء التحدّي</h1>
+          <div class="card center">
+            <p class="muted small">ابعت الكود ده لصاحبك</p>
+            <div class="code">${code}</div>
+            <div class="row" style="margin-top:12px;gap:8px">
+              <button class="btn sm" data-act="share" data-code="${code}">مشاركة الرابط</button>
+              <button class="btn ghost sm" data-act="copy" data-text="${link}">نسخ الرابط</button>
+            </div>
+            <div class="divider"></div>
+            <button class="btn gold" data-act="duel-play" data-code="${code}" data-side="a">ابدأ أنت الأول (١٠ أسئلة)</button>
+          </div>
+          <p class="foot-note">لما تلعب، نتيجتك تتحفظ وتظهر لصاحبك لما يدخل الكود.</p>`;
+      } catch (e) { toast('تعذّر إنشاء التحدّي — جرّب تاني'); }
+    }
+    else if (act === 'copy') {
+      try { await navigator.clipboard.writeText(el.dataset.text); toast('تم النسخ'); } catch (e) { toast('انسخ الرابط من العنوان'); }
+    }
+    else if (act === 'share') {
+      const code = el.dataset.code;
+      const link = location.origin + location.pathname + '#duel=' + code;
+      const txt = 'تحدّي إتقان كويز — كود: ' + code + '\n' + link;
+      if (navigator.share) { try { await navigator.share({ title: 'تحدّي إتقان كويز', text: txt, url: link }); } catch (e) { } }
+      else { try { await navigator.clipboard.writeText(txt); toast('تم نسخ الكود والرابط'); } catch (e) { } }
+    }
+    else if (act === 'duel-play') {
+      const code = el.dataset.code, side = el.dataset.side;
+      try {
+        const d = await MP.duelGet(code);
+        if (!d || d.ver !== 'eq1') return toast('كود غير صالح');
+        const refs = d.q.map(byId).filter(Boolean);
+        if (!refs.length) return toast('أسئلة التحدّي غير متاحة');
+        QS_LAST = { refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60 };
+        startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side } });
+      } catch (e) { toast('تعذّر تحميل التحدّي'); }
+    }
+    else if (act === 'duel-join') {
+      const code = ((document.getElementById('duel-code') || {}).value || '').toUpperCase().trim();
+      if (code.length < 4) return toast('اكتب الكود');
+      try {
+        const d = await MP.duelGet(code);
+        if (!d || d.ver !== 'eq1') return toast('كود غير صالح');
+        if (d.b && d.b.uid !== MP.myUid()) return toast('التحدّي ده اتلعب خلاص');
+        if (d.a.uid === MP.myUid()) { // صاحب التحدّي
+          const refs = d.q.map(byId).filter(Boolean);
+          return startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: 'a' } });
+        }
+        if (!d.b) await MP.duelJoin(code, myName());
+        const refs = d.q.map(byId).filter(Boolean);
+        startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: 'b' } });
+      } catch (e) { toast('تعذّر الدخول على التحدّي'); }
+    }
+  });
+
+  let QS_LAST = null;
+
+  window.addEventListener('hashchange', () => { if (QS && location.hash.slice(1).split('/')[0] !== 'quiz') { stopTimer(); QS = null; } render(); });
+
+  // ---------- boot ----------
+  document.getElementById('btn-account').addEventListener('click', () => go('account'));
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+
+  const bootHash = location.hash.slice(1);
+  if (/^duel=/.test(bootHash)) {
+    const code = bootHash.split('=')[1].toUpperCase();
+    history.replaceState(null, '', location.pathname + '#duel');
+    render();
+    setTimeout(async () => {
+      try {
+        const d = await MP.duelGet(code);
+        if (!d || d.ver !== 'eq1') return toast('كود غير صالح');
+        const nm = prompt('اكتب اسمك للدخول على التحدّي:', S.name || 'ضيف');
+        if (nm) { S.name = nm.slice(0, 20); save(); }
+        if (d.a.uid === MP.myUid()) {
+          const refs = d.q.map(byId).filter(Boolean);
+          return startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: 'a' } });
+        }
+        if (!d.b) await MP.duelJoin(code, myName());
+        const refs = d.q.map(byId).filter(Boolean);
+        startQuiz({ refs, mode: 'duel', title: 'تحدّي ' + code, seconds: 10 * 60, duel: { code, side: 'b' } });
+      } catch (e) { toast('تعذّر تحميل التحدّي'); }
+    }, 400);
+  } else {
+    render();
+  }
+})();
