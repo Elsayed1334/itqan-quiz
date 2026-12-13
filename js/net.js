@@ -55,24 +55,43 @@
     });
   }
 
-  /* دخول Google: نافذة منبثقة ترجع على المسار المسجّل (zomala) وبعدها الجلسة المشتركة بتتحدث */
+  /* دخول Google: تحويل كامل على مسار الموقع نفسه (مسجّل في عميل OAuth) */
   function google() {
-    return new Promise(function (res, rej) {
-      if (location.hostname !== NET_HOST) return rej(new Error('GOOGLE_HOST'));
-      const nc = Math.random().toString(36).slice(2) + Date.now().toString(36);
-      const url = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=' + CID +
-        '&redirect_uri=' + encodeURIComponent(G_REDIRECT) +
-        '&response_type=id_token&scope=openid%20email%20profile&nonce=' + nc + '&state=' + nc + '&prompt=select_account';
-      const start = Date.now();
-      const w = window.open(url, 'itqanGoogle', 'width=520,height=680');
-      if (!w) return rej(new Error('POPUP_BLOCKED'));
-      let n = 0;
-      const timer = setInterval(function () {
-        n++;
-        const s = read();
-        if (s && s.at > start) { clearInterval(timer); try { w.close(); } catch (e) { } return res(s); }
-        if (w.closed || n > 240) { clearInterval(timer); const t = read(); if (t && t.at > start) return res(t); rej(new Error('GOOGLE_CANCEL')); }
-      }, 500);
+    if (location.hostname !== NET_HOST) return Promise.reject(new Error('GOOGLE_HOST'));
+    const nc = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try { sessionStorage.setItem('itqan-gnonce', nc); } catch (e) { }
+    const back = location.origin + location.pathname;
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=' + CID +
+      '&redirect_uri=' + encodeURIComponent(back) +
+      '&response_type=id_token&scope=openid%20email%20profile&nonce=' + nc + '&state=' + nc + '&prompt=select_account';
+    return new Promise(function () { });
+  }
+
+  /* عند الرجوع من جوجل: يقرأ id_token ويتحقق من الـnonce ويسجّل الدخول في Firebase */
+  function takeGoogle() {
+    const raw = location.hash || '';
+    if (raw.indexOf('id_token=') < 0) return Promise.resolve(null);
+    const h = new URLSearchParams(raw.slice(1));
+    const idt = h.get('id_token');
+    if (!idt) return Promise.resolve(null);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+    let pl = {};
+    try { pl = JSON.parse(atob(idt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return Promise.resolve(null); }
+    let nc = '';
+    try { nc = sessionStorage.getItem('itqan-gnonce') || ''; } catch (e) { }
+    if (!pl.nonce || pl.nonce !== nc) return Promise.resolve(null);
+    try { sessionStorage.removeItem('itqan-gnonce'); } catch (e) { }
+    const requestUri = location.origin + location.pathname;
+    return post(IDT + 'accounts:signInWithIdp?key=' + KEY, {
+      postBody: 'id_token=' + encodeURIComponent(idt) + '&providerId=google.com',
+      requestUri: requestUri, returnSecureToken: true
+    }).then(function (j) {
+      const s = { uid: j.localId || '', email: j.email || '', name: j.displayName || '', tok: j.idToken, rt: j.refreshToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000 - 60000, ver: true, src: 'google' };
+      return post(IDT + 'accounts:lookup?key=' + KEY, { idToken: j.idToken }).then(function (u) {
+        const x = u && u.users && u.users[0];
+        if (x) { s.uid = x.localId || s.uid; s.email = x.email || s.email; s.ver = !!x.emailVerified; s.name = x.displayName || s.name; }
+        return s;
+      }).catch(function () { return s; });
     });
   }
 
@@ -101,9 +120,9 @@
 
   root.NET = {
     key: NETK, sites: SITES, host: NET_HOST,
-    get: read, set: set, clear: clear, fromRefresh: fromRefresh, google: google, goIfrs: goIfrs, takeFragment: takeFragment,
+    get: read, set: set, clear: clear, fromRefresh: fromRefresh, google: google, goIfrs: goIfrs, takeFragment: takeFragment, takeGoogle: takeGoogle,
     onChange: function (fn) { subs.push(fn); },
     /* عند فتح الصفحة: لو راجعين من إتقان IFRS، خد الجلسة من الـfragment */
-    boot: function () { return takeFragment(); }
+    boot: function () { return takeGoogle().then(function (g) { return g ? set(g) : takeFragment(); }); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
