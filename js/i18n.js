@@ -1,4 +1,4 @@
-/* إتقان كويز — طبقة اللغة: تبديل عربي/إنجليزي للواجهة (RTL/LTR) مع قاموس ترجمة للنصوص الثابتة */
+/* إتقان Quiz — طبقة اللغة: تبديل عربي/إنجليزي للواجهة (RTL/LTR) مع قاموس ترجمة للنصوص الثابتة */
 (function () {
   const KEY = 'eq-lang';
   let lang = 'ar';
@@ -7,7 +7,7 @@
   // قاموس: النص العربي كما يظهر → الإنجليزية
   const D = {
     'الرئيسية': 'Home', 'تدريب': 'Practice', 'تحدّي': 'Challenge', 'الترتيب': 'Ranking', 'حسابي': 'Account',
-    'إتقان كويز': 'Itqan Quiz', 'جاهز تختبر مستواك؟': 'Ready to test yourself?',
+    'إتقان Quiz': 'Itqan Quiz', 'جاهز تختبر مستواك؟': 'Ready to test yourself?',
     'بنك أسئلة تدريبية بأسلوب امتحانات IFRS و SOCPA، امتحانات شاملة، وتحدّي مباشر مع زملائك.':
       'A bank of practice questions in the style of IFRS and SOCPA exams, full mocks, and head-to-head challenges.',
     'ابدأ التدريب': 'Start practice', 'تحدّي صاحبك': 'Challenge a friend',
@@ -37,7 +37,7 @@
     'تم إنشاء التحدّي': 'Challenge created', 'ابعت الكود أو الرابط لصاحبك': 'Send the code or link to your friend',
     'مشاركة الرابط': 'Share link', 'نسخ الرابط': 'Copy link', 'ابدأ أنت الأول (١٠ أسئلة)': 'You go first (10 questions)',
     'خروج': 'Exit', '← خروج': '← Exit', '→ الدورات': '→ Sessions',
-    'أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان كويز.': 'Practice questions in exam style — authored by Itqan Quiz.',
+    'أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان Quiz.': 'Practice questions in exam style — authored by Itqan Quiz.',
     'ملف Excel فيه خلايا إدخال وصيغ تتحقق من الحل تلقائياً.': 'The Excel file has input cells and formulas that check your answers automatically.', 'التالي': 'Next', 'تخطي': 'Skip', 'إنهاء وعرض النتيجة': 'Finish and see result',
     'الرئيسية': 'Home', 'إعادة': 'Retry', 'مراجعة الأسئلة': 'Review answers',
     'نتيجتك': 'Your score', 'الوقت': 'Time', 'ممتاز، نتيجة قوية': 'Excellent result',
