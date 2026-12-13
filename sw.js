@@ -1,10 +1,10 @@
-const CACHE = 'eq-v1';
+const CACHE = 'eq-v2';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.json',
   './js/app.js', './js/mp.js',
   './data/ifrs-a.js', './data/ifrs-b.js', './data/ifrs-c.js', './data/ifrs-d.js',
   './data/socpa-a.js', './data/socpa-b.js',
-  './assets/logo-320.jpg', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png'
+  './assets/logo-320.jpg', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png', './assets/logo-1024.png'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()).catch(() => { }));
