@@ -568,7 +568,7 @@
     if (a) MP.me().then(m => {
       const el = document.getElementById('verify-state');
       if (!el) return;
-      el.textContent = m && m.emailVerified ? 'الإيميل مؤكَّد — المزامنة شغّالة.' : 'الإيميل مش مؤكَّد — افتح رابط التأكيد في بريدك، بعدها اعمل مزامنة.';
+      el.textContent = m && m.emailVerified ? 'الإيميل مؤكَّد ✅' : 'الإيميل مش مؤكَّد — مش مشكلة، المزامنة شغّالة عادي. التفعيل بيحمي حسابك بس.';
     }).catch(() => { });
   }
 
