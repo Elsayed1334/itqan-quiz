@@ -1,8 +1,8 @@
-const CACHE = 'eq-v7';
+const CACHE = 'eq-v9';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.json',
   './js/app.js', './js/mp.js',
-  './data/ifrs-a.js', './data/ifrs-b.js', './data/ifrs-c.js', './data/ifrs-d.js', './data/ifrs-e.js',
+  './data/ifrs-a.js', './data/ifrs-b.js', './data/ifrs-c.js', './data/ifrs-d.js', './data/ifrs-e.js', './data/socpa-a.js', './data/socpa-b.js', './data/socpa-c.js', './data/sessions-ifrs-2021-12.js', './data/sessions-ifrs-2022-06.js', './data/sessions-ifrs-2022-12.js',
   './data/socpa-a.js', './data/socpa-b.js', './data/socpa-c.js', './data/sessions-ifrs-2021-12.js',
   './assets/logo-320.jpg', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png', './assets/logo-1024.png'
 ];
