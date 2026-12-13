@@ -48,6 +48,8 @@
     'نسيت كلمة المرور': 'Forgot password', 'مزامنة تقدّمي': 'Sync my progress', 'تسجيل خروج': 'Sign out',
     'إرسال رابط تأكيد الإيميل': 'Send verification email',
     'حساب شبكة إتقان': 'Itqan network account', 'حساب شبكة إتقان (اختياري)': 'Itqan network account (optional)',
+    'حساب واحد لكل شبكة إتقان': 'One account for the whole Itqan network',
+    'اختياري — تقدر تفضل ضيف. الضيف بيحفظ تقدّمه على الجهاز.': 'Optional — you can stay a guest; a guest keeps progress on this device.',
     'الدخول بحساب Google': 'Continue with Google',
     'الدخول بحساب إتقان IFRS': 'Sign in with your Itqan IFRS account',
     'نفس حسابك على إتقان IFRS — من غير ما تكتبه تاني.': 'Your Itqan IFRS account, without typing it again.',
