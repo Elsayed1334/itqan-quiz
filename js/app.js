@@ -1,4 +1,4 @@
-/* إتقان كويز — ETQAN QUIZ
+/* إتقان Quiz — ETQAN QUIZ
    تطبيق تدريب على IFRS و SOCPA: تدريب حسب المعيار، امتحان شامل، تحدّي بين الزوار، لوحة ترتيب.
    ملاحظة: كل الأسئلة مؤلَّفة داخل التطبيق بأسلوب الامتحان، وليست أسئلة رسمية من الجهات المصدرة. */
 (function () {
@@ -205,7 +205,7 @@
         ${picked === null ? `<button class="btn gold" data-act="pick-none" ${QS.mode === 'exam' || QS.mode === 'daily' || QS.mode === 'duel' ? '' : 'disabled'}>تخطي</button>` : ''}
         <button class="btn" data-act="next" ${picked === null && practice ? 'disabled' : ''}>${QS.i === QS.list.length - 1 ? 'إنهاء وعرض النتيجة' : 'التالي'}</button>
       </div>
-      <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان كويز.</p>`;
+      <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان Quiz.</p>`;
   }
 
   function pick(k) {
@@ -273,7 +273,7 @@
           <button class="btn" data-act="home">الرئيسية</button>
           <button class="btn ghost" data-act="again">إعادة</button>
         </div>
-        <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان كويز.</p>`;
+        <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان Quiz.</p>`;
       window.scrollTo(0, 0);
 
       if (qsRef.duel) {
@@ -368,7 +368,7 @@
         <p class="muted small" style="margin-top:8px">آيفون: افتح الموقع من Safari ثم زر المشاركة ← إضافة إلى الشاشة الرئيسية.</p>
       </div>
       <div class="notice">
-        <b>عن الأسئلة:</b> كل الأسئلة هنا مؤلَّفة داخل إتقان كويز بنفس شكل وصعوبة الامتحان، ومكتوب عليها «أسئلة تدريبية بأسلوب الامتحان». لا ننشر أسئلة امتحانات رسمية لأن حقوقها للجهات المصدرة (ACCA / SOCPA).
+        <b>عن الأسئلة:</b> كل الأسئلة هنا مؤلَّفة داخل إتقان Quiz بنفس شكل وصعوبة الامتحان، ومكتوب عليها «أسئلة تدريبية بأسلوب الامتحان». لا ننشر أسئلة امتحانات رسمية لأن حقوقها للجهات المصدرة (ACCA / SOCPA).
       </div>`;
   }
 
@@ -405,13 +405,13 @@
         <div class="divider"></div>
         <button class="btn gold" data-act="exam" data-t="${trackId}" data-k="${key}">امتحان على المعيار (١٠ أسئلة بمؤقّت)</button>
       </div>
-      <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان كويز.</p>`;
+      <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان Quiz.</p>`;
   }
 
   function vSessions() {
     view.innerHTML = `<h1>الدورات التدريبية</h1>
       <p class="muted small">لكل دورة: أسئلة اختيار بنمط الدورة، ومسائل طويلة، وملفات Word و Excel تنزّل من هنا. الملفات تتولد من نفس قاعدة الأسئلة.</p>
-      <div class="notice" style="margin-bottom:12px">كل الأسئلة من تأليف إتقان كويز على نمط الامتحان — ليست الأوراق الرسمية ولا منقولة من ACCA أو SOCPA.</div>
+      <div class="notice" style="margin-bottom:12px">كل الأسئلة من تأليف إتقان Quiz على نمط الامتحان — ليست الأوراق الرسمية ولا منقولة من ACCA أو SOCPA.</div>
       ${SESSIONS.length ? SESSIONS.map(sn => `
         <div class="card">
           <div class="row between"><h3 style="margin:0">${esc(sn.name)}</h3><span class="badge soft">${sn.track === 'ifrs' ? 'IFRS' : 'SOCPA'}</span></div>
@@ -457,7 +457,7 @@
         ${MOCKS.filter(m => m.track === t).map(m => `<div class="topic"><div class="t-name">${esc(m.name)}<div class="muted small">٢٥ سؤال · ٤٥ دقيقة</div></div>
           <button class="btn sm" data-act="mock" data-id="${m.id}">ابدأ</button></div>`).join('')}
       </div>`).join('')}
-      <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان كويز.</p>`;
+      <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان Quiz.</p>`;
   }
 
   function vDuel() {
@@ -561,9 +561,9 @@
           <div class="center" style="margin-top:6px"><button class="btn-link" data-act="reset">نسيت كلمة المرور</button></div>
         </div>`}
       <div class="notice">
-        <b>عن المحتوى:</b> الأسئلة مؤلَّفة داخل إتقان كويز بأسلوب امتحانات IFRS و SOCPA، وليست منقولة من امتحانات رسمية. المحتوى التدريبي مش بديل عن كتب الهيئات أو مذكّرات ACCA.
+        <b>عن المحتوى:</b> الأسئلة مؤلَّفة داخل إتقان Quiz بأسلوب امتحانات IFRS و SOCPA، وليست منقولة من امتحانات رسمية. المحتوى التدريبي مش بديل عن كتب الهيئات أو مذكّرات ACCA.
       </div>
-      <p class="foot-note">إتقان كويز v1.0 · جزء من عائلة إتقان</p>`;
+      <p class="foot-note">إتقان Quiz v1.0 · جزء من عائلة إتقان</p>`;
 
     if (a) MP.me().then(m => {
       const el = document.getElementById('verify-state');
@@ -734,8 +734,8 @@
       const code = el.dataset.code;
       const hasScore = el.dataset.score !== undefined && el.dataset.score !== '';
       const link = hasScore ? duelLink(code, +el.dataset.score, +el.dataset.secs || 0) : duelLink(code);
-      const txt = 'تحدّي إتقان كويز — كود: ' + code + (hasScore ? (' — نتيجتي: ' + el.dataset.score + '/10') : '') + '\n' + link;
-      if (navigator.share) { try { await navigator.share({ title: 'تحدّي إتقان كويز', text: txt, url: link }); } catch (e) { } }
+      const txt = 'تحدّي إتقان Quiz — كود: ' + code + (hasScore ? (' — نتيجتي: ' + el.dataset.score + '/10') : '') + '\n' + link;
+      if (navigator.share) { try { await navigator.share({ title: 'تحدّي إتقان Quiz', text: txt, url: link }); } catch (e) { } }
       else { try { await navigator.clipboard.writeText(txt); toast('تم نسخ الكود والرابط'); } catch (e) { } }
     }
     else if (act === 'duel-play') {
