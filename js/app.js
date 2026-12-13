@@ -542,9 +542,14 @@
             <button class="btn ghost sm" data-act="signout">تسجيل خروج</button>
           </div>
           <div style="margin-top:8px"><button class="btn-link" data-act="verify">إرسال رابط تأكيد الإيميل</button></div>
+        </div>
+        <div class="card">
+          <h3>حساب شبكة إتقان</h3>
+          <p class="small muted">نفس الحساب بيفتح <a href="https://itqan-ifrs.com/">إتقان IFRS</a> و<a href="https://elsayed1334.github.io/zomala/">إتقان SOCPA</a> — سجّلت هنا، هتلاقي نفسك داخل هناك.</p>
         </div>` : `<div class="card">
-          <h3>حساب بالإيميل (اختياري)</h3>
-          <p class="muted small">الضيف بيحفظ تقدّمه على الجهاز. لو عملت حساب بالإيميل، تقدّمك يتزامن مع كل أجهزتك.</p>
+          <h3>حساب شبكة إتقان (اختياري)</h3>
+          <p class="muted small">الضيف بيحفظ تقدّمه على الجهاز. بحساب واحد، تقدّمك يتزامن مع كل أجهزتك، ونفس الحساب يفتح <b>إتقان IFRS</b> و<b>إتقان SOCPA</b>.</p>
+          ${(location.hostname === 'elsayed1334.github.io') ? `<button class="btn" data-act="google" style="margin:8px 0 4px">الدخول بحساب Google</button><p class="muted small" style="margin:0 0 10px">أسرع طريقة لو حسابك على إتقان IFRS معمول بـ Google.</p>` : ''}
           <div class="tabs2" style="margin-top:8px">
             <button class="on" data-act="auth-tab" data-tab="in" id="tab-in">دخول</button>
             <button data-act="auth-tab" data-tab="up" id="tab-up">حساب جديد</button>
@@ -688,6 +693,13 @@
     }
     else if (act === 'auth-go') authGo(el.dataset.mode);
     else if (act === 'signout') { await MP.signOut(); toast('تم تسجيل الخروج'); render(); }
+    else if (act === 'google') {
+      try { const s = await MP.signInGoogle(); toast('تم الدخول: ' + (s.email || '')); render(); }
+      catch (e) {
+        const m = e && e.message;
+        toast(m === 'POPUP_BLOCKED' ? 'المتصفح منع النافذة — اسمح بالنوافذ وجرّب تاني' : m === 'GOOGLE_CANCEL' ? 'اتلغى الدخول' : 'تعذّر الدخول بـ Google');
+      }
+    }
     else if (act === 'sync') syncProgress();
     else if (act === 'verify') {
       try { await MP.sendVerify(); toast('اتبعت رابط التأكيد على إيميلك'); } catch (e) { toast(e.message || 'تعذّر الإرسال'); }
@@ -745,6 +757,23 @@
   window.addEventListener('hashchange', () => { if (QS && location.hash.slice(1).split('/')[0] !== 'quiz') { stopTimer(); QS = null; } render(); });
 
   // ---------- boot ----------
+  // جلسة شبكة إتقان: لو مفيش حساب على الجهاز، خدها من إتقان IFRS (لو المستخدم داخل هناك)
+  if (window.NET) {
+    window.addEventListener('storage', (e) => {
+      if (e.key !== NET.key) return;
+      const n = window.NET.get();
+      if (n && n.rt) { if (!MP.acctInfo() || MP.acctInfo().uid !== n.uid) { MP.adopt(n); render(); } }
+      else if (!n && MP.acctInfo()) { MP.signOut(); render(); }
+    });
+    if (!MP.hasAcct()) {
+      window.NET.boot().then((s) => {
+        if (!s || !s.rt || MP.hasAcct()) return;
+        MP.adopt(s);
+        toast('دخلت بحساب شبكة إتقان: ' + (s.email || ''));
+        if (location.hash.indexOf('#account') === 0) render();
+      }).catch(() => { });
+    }
+  }
   document.getElementById('btn-account').addEventListener('click', () => go('account'));
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 
