@@ -246,13 +246,14 @@
     save();
     const qsRef = QS; QS = null;
 
-    CERT_D = { exam: qsRef.title, score, total, pct, secs, mode, ts: Date.now(), id: '', saved: false };
+    CERT_D = { exam: qsRef.title, score, total, pct, marks: pct, correct: score, questions: total, secs, mode, ts: Date.now(), id: '', saved: false };
     const boardKey = mode === 'daily' ? 'EQ-D-' + d : (mode === 'weekly' ? 'EQ-W-' + weekKey() : '');
     const after = (dup) => {
       view.innerHTML = `
         <div class="card center">
-          <div class="score-ring" style="--p:${pct}"><b>${score}/${total}</b><span>${pct}%</span></div>
+          <div class="score-ring" style="--p:${pct}"><b>${mode === 'exam' ? pct : score + '/' + total}</b><span>${mode === 'exam' ? 'من ١٠٠' : pct + '%'}</span></div>
           <h2>${pct >= 80 ? 'ممتاز، نتيجة قوية' : pct >= 60 ? 'جيد جدًا' : pct >= 40 ? 'مقبول، كمّل تدريب' : 'محتاج مراجعة'}</h2>
+          ${mode === 'exam' ? `<p class="muted small" style="margin:2px 0 0">${score} صح من ${total} سؤال — الدرجة من ١٠٠</p>` : ''}
           <p class="muted">${esc(qsRef.title)}${auto ? ' · انتهى الوقت' : ''}</p>
           <p class="muted small">الوقت: ${fmtTime(secs)} · +${mode === 'duel' ? 0 : score * 2} نقطة</p>
           ${boardKey ? `<p class="pill">${dup === 'dup' ? 'سجّلت محاولتك في هذه اللوحة بالفعل — النتيجة الأولى هي المعتمدة' : (mode === 'daily' ? 'تم تسجيل نتيجتك في لوحة ترتيب اليوم' : 'تم تسجيل نتيجتك في لوحة ترتيب الأسبوع')}</p>` : ''}
@@ -691,7 +692,8 @@
   function certData() {
     const d = CERT_D;
     return {
-      id: d.id || '', name: S.name || 'ضيف', exam: d.exam, score: d.score, total: d.total,
+      id: d.id || '', name: S.name || 'ضيف', exam: d.exam,
+      score: (d.marks != null ? d.marks : d.score), total: (d.marks != null ? 100 : d.total),
       pct: d.pct, date: d.ts, dateAr: arDate(d.ts)
     };
   }
