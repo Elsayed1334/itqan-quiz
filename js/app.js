@@ -331,6 +331,53 @@
   }
 
   // ---------- views ----------
+  // ---------- سؤال اليوم ----------
+  function dqToday() {
+    if (!window.DQ || !ALLQ.length) return null;
+    const day = today();
+    const ref = ALLQ[DQ.pick(ALLQ.length, day)];
+    const t = TOPICS[ref.key], q = t.qs[ref.i];
+    return { day, ref, t, q };
+  }
+  function dqCard() {
+    const d = dqToday();
+    if (!d) return '';
+    const st = DQ.state();
+    const answered = st.last === d.day;
+    const en = (window.EQ_I18N && window.EQ_I18N.lang === 'en');
+    const qt = (en && d.q.en) ? d.q.en : d.q.q;
+    const opts = (en && d.q.oen) ? d.q.oen : d.q.o;
+    const exp = (en && d.q.een) ? d.q.een : d.q.e;
+    const letters = en ? ['A', 'B', 'C', 'D', 'E'] : ['أ', 'ب', 'ج', 'د', 'هـ'];
+    const perm = DQ.permission();
+    const remind = perm === 'granted'
+      ? '<span class="pill">\ud83d\udd14 تذكير سؤال اليوم مفعّل</span>'
+      : perm === 'unsupported'
+        ? '<span class="small muted">التنبيه مش مدعوم في المتصفح ده — التذكير هيظهر جوه الموقع.</span>'
+        : '<button class="btn ghost sm" data-act="dq-remind">فعّل تذكير سؤال اليوم</button>';
+    const body = answered
+      ? `<div class="q-text" style="font-size:16px">${esc(qt)}</div>
+         <div style="margin-top:8px">${opts.map((o, k) => {
+        let cls = 'opt';
+        if (k === d.q.c) cls += ' correct';
+        else if (k === st.picked) cls += ' wrong';
+        return `<div class="${cls}"><span class="k">${letters[k]}</span><span>${esc(o)}</span></div>`;
+      }).join('')}</div>
+         ${exp ? `<div class="explain ${st.ok ? 'ok' : 'no'}">${esc(exp)}</div>` : ''}
+         <div class="row between" style="margin-top:10px;align-items:center;gap:8px">
+           <span class="pill">\ud83d\udd25 ${st.streak || 0} ${(st.streak || 0) === 1 ? 'يوم' : 'أيام'} متواصلة</span>
+           <button class="btn sm gold" data-act="dq-share">شارك النتيجة كصورة</button>
+         </div>`
+      : `<div class="q-text" style="font-size:16px">${esc(qt)}</div>
+         <div style="margin-top:8px">${opts.map((o, k) => `<button class="opt" data-act="dq-pick" data-k="${k}"><span class="k">${letters[k]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+         <p class="small muted" style="margin:10px 0 0">سؤال واحد بس، ١٠ ثواني. سلسلتك دلوقتي: ${st.streak || 0}</p>`;
+    return `<div class="card">
+        <div class="row between"><h3 style="margin:0">سؤال اليوم</h3><span class="badge soft">${esc(d.t.name)}</span></div>
+        ${body}
+        <div class="row between" style="margin-top:10px;align-items:center;gap:8px">${remind}</div>
+      </div>`;
+  }
+
   function vHome() {
     const solved = Object.keys(S.solved).length;
     view.innerHTML = `
@@ -348,6 +395,7 @@
           <div><b>${S.streakN || 0}</b>يوم متواصل</div>
         </div>
       </div>
+      ${dqCard()}
       ${TRACKS.map(t => `
         <button class="track" data-act="go" data-h="track/${t.id}">
           <div class="em">${t.id === 'ifrs' ? '<svg class="ic"><use href="#i-book"/></svg>' : '<svg class="ic"><use href="#i-card"/></svg>'}</div>
@@ -765,6 +813,36 @@
     else if (act === 'auth-go') authGo(el.dataset.mode);
     else if (act === 'signout') { await MP.signOut(); toast('تم تسجيل الخروج'); render(); }
     else if (act === 'netin') { if (window.NET) NET.goIfrs('account'); }
+    else if (act === 'dq-pick') {
+      const d = dqToday(); if (!d) return;
+      const k = +el.dataset.k;
+      const ok = k === d.q.c;
+      DQ.answer(d.day, ok, k);
+      S.solved[d.q.id] = 1;
+      if (ok) S.points += 2;
+      save(); render();
+      toast(ok ? 'صح \u2705 +\u0662 نقطة' : 'الإجابة الصح: ' + d.q.o[d.q.c]);
+    }
+    else if (act === 'dq-share') {
+      const d = dqToday(); if (!d) return;
+      const st = DQ.state();
+      const cv = document.createElement('canvas');
+      const data = { ok: !!st.ok, q: d.q.q, ans: d.q.o[d.q.c], streak: st.streak || 0, best: st.best || 0, day: d.day, dateAr: arDate(Date.now()) };
+      DQ.draw(cv, data);
+      const r = await DQ.share(cv, data);
+      if (r === 'none') { await DQ.download(cv, data); toast('اتحمّلت صورة النتيجة'); }
+      else toast(r === 'shared' ? 'تم فتح المشاركة' : 'اتنسخ نص النتيجة');
+    }
+    else if (act === 'dq-remind') {
+      const p = await DQ.ask();
+      if (p === 'granted') {
+        await DQ.maybeNotify(today(), DQ.state().last !== today());
+        toast('تمام — هنبعتلك تنبيه بسؤال اليوم');
+      }
+      else if (p === 'denied') toast('المتصفح رافض الإشعارات — فعّلها من إعدادات الموقع');
+      else toast('التنبيه مش مدعوم هنا — التذكير هيظهر جوه الموقع');
+      render();
+    }
     else if (act === 'cert') { if (!CERT_D) return toast('اخلّص امتحان الأول'); go('cert'); }
     else if (act === 'cert-name') {
       const v = (document.getElementById('cert-name') || {}).value || '';
@@ -872,6 +950,12 @@
   document.getElementById('btn-account').addEventListener('click', () => go('account'));
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 
+  if (window.DQ) {
+    setTimeout(() => {
+      const d0 = dqToday();
+      if (d0) DQ.maybeNotify(d0.day, DQ.state().last !== d0.day).catch(() => { });
+    }, 2500);
+  }
   const bootHash = location.hash.slice(1);
   if (/^duel=/.test(bootHash)) {
     const m = bootHash.match(/^duel=([A-Za-z0-9]+)(?:&s=(\d+))?(?:&t=(\d+))?/);
