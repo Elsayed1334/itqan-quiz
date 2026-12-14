@@ -1,4 +1,4 @@
-const CACHE = 'eq-v34';
+const CACHE = 'eq-v35';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.json',
   './js/app.js', './js/mp.js', './js/i18n.js', './js/net.js', './js/cert.js', './verify.html',
