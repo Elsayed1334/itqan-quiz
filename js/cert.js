@@ -44,7 +44,7 @@
     c.beginPath(); c.moveTo(W / 2 - nw / 2, 425); c.lineTo(W / 2 + nw / 2, 425); c.stroke();
 
     c.fillStyle = '#c8d6ea'; c.font = '500 24px ' + FONT;
-    c.fillText('قد أتمّ بنجاح', W / 2, 480);
+    c.fillText((d.pct || 0) >= 60 ? 'قد أتمّ بنجاح' : 'قد أتمّ', W / 2, 480);
 
     c.fillStyle = '#ffffff'; c.font = '800 40px ' + FONT;
     const ex = (d.exam || '').slice(0, 60);
@@ -52,7 +52,9 @@
 
     // النتيجة والتاريخ
     c.fillStyle = '#f0c874'; c.font = '900 46px ' + FONT;
-    c.fillText(String(d.score) + ' / ' + String(d.total) + '  (' + String(d.pct) + '%)', W / 2, 615);
+    c.save(); c.direction = 'ltr'; c.textAlign = 'center';
+    c.fillText(String(d.score) + ' / ' + String(d.total) + '   (' + String(d.pct) + '%)', W / 2, 615);
+    c.restore();
     c.fillStyle = '#9fb3cd'; c.font = '500 21px ' + FONT;
     c.fillText('الدرجة', W / 2, 648);
 
@@ -60,13 +62,17 @@
     c.fillText(d.dateAr || '', W / 2, 700);
 
     // رقم الشهادة ولينك التحقق
-    c.fillStyle = 'rgba(255,255,255,.55)'; c.font = '600 19px ' + FONT;
-    c.fillText('رقم الشهادة: ' + d.id, W / 2, 760);
-    c.fillStyle = 'rgba(159,179,205,.75)'; c.font = '500 16px ' + FONT;
-    c.fillText('للتحقق: ' + verifyUrl(d.id).replace(/^https?:\/\//, ''), W / 2, 792);
+    if (d.id) {
+      c.fillStyle = 'rgba(255,255,255,.6)'; c.font = '700 20px ' + FONT;
+      c.fillText('رقم الشهادة: ' + d.id, W / 2, 752);
+      c.save(); c.direction = 'ltr'; c.textAlign = 'center';
+      c.fillStyle = 'rgba(159,179,205,.8)'; c.font = '500 16px ' + FONT;
+      c.fillText(verifyUrl(d.id).replace(/^https?:\/\//, ''), W / 2, 780);
+      c.restore();
+    }
 
     c.fillStyle = 'rgba(200,214,234,.5)'; c.font = '500 15px ' + FONT;
-    c.fillText('أسئلة تدريبية بأسلوب الامتحان — شهادة إتمام تدريب، وليست شهادة مهنية معتمدة', W / 2, 828);
+    c.fillText('أسئلة تدريبية بأسلوب الامتحان — شهادة إتمام تدريب، وليست شهادة مهنية معتمدة', W / 2, 820);
     return cv;
   }
 
