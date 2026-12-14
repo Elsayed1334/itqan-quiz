@@ -60,7 +60,7 @@
       + '<p class="muted" style="margin:0 0 12px;font-size:.85rem">صادرة من إتقان Quiz</p>'
       + '<div class="row"><span>الاسم</span><b>' + (d.name || '—') + '</b></div>'
       + '<div class="row"><span>الاختبار / المسار</span><b>' + (d.exam || '—') + '</b></div>'
-      + '<div class="row"><span>الدرجة</span><b>' + (d.score != null ? d.score : '—') + ' / ' + (d.total != null ? d.total : '—') + (d.pct != null ? ' (' + d.pct + '%)' : '') + '</b></div>'
+      + '<div class="row"><span>الدرجة</span><b dir="ltr" style="unicode-bidi:isolate">' + (d.score != null ? d.score : '—') + ' / ' + (d.total != null ? d.total : '—') + (d.pct != null ? ' (' + d.pct + '%)' : '') + '</b></div>'
       + '<div class="row"><span>التاريخ</span><b>' + fmt(d.date) + '</b></div>'
       + '<div class="row" style="border:0"><span>رقم الشهادة</span><b dir="ltr">' + id + '</b></div>'
       + '<p style="margin:14px 0 0;text-align:center"><a href="./" style="color:#0b3b5b;font-weight:700">افتح إتقان Quiz</a></p>';
