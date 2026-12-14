@@ -246,6 +246,7 @@
     save();
     const qsRef = QS; QS = null;
 
+    CERT_D = { exam: qsRef.title, score, total, pct, secs, mode, ts: Date.now(), id: '', saved: false };
     const boardKey = mode === 'daily' ? 'EQ-D-' + d : (mode === 'weekly' ? 'EQ-W-' + weekKey() : '');
     const after = (dup) => {
       view.innerHTML = `
@@ -268,6 +269,11 @@
               ${it.e ? `<div class="small muted">${esc(it.e)}</div>` : ''}
             </div>`;
       }).join('')}
+        </div>
+        <div class="card center">
+          <h3 style="margin:0 0 6px">🎓 شهادة إتمام</h3>
+          <p class="muted small" style="margin:0 0 10px">شهادة باسمك ودرجتك في «${esc(qsRef.title)}» — صورة تتنشر على لينكدإن/واتساب، ولينك تحقق يقدر أي حد يفتحه.</p>
+          <button class="btn gold" data-act="cert">استلم شهادتك</button>
         </div>
         <div class="grid2">
           <button class="btn" data-act="home">الرئيسية</button>
@@ -602,6 +608,70 @@
     } catch (e) { toast('تعذّرت المزامنة — جرّب تاني'); }
   }
 
+  // ---------- الشهادة ----------
+  let CERT_D = null;
+  function arDate(ts) {
+    try { return new Date(ts).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }); }
+    catch (e) { return new Date(ts).toISOString().slice(0, 10); }
+  }
+  function vCert() {
+    if (!CERT_D) { view.innerHTML = `<div class="card center muted">مفيش شهادة جاهزة — اخلّص امتحان الأول.</div>`; return; }
+    view.innerHTML = `
+      <h1>شهادة إتمام</h1>
+      <div class="card center">
+        <canvas id="cert-cv" style="width:100%;height:auto;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18)"></canvas>
+      </div>
+      <div class="card">
+        <h3>الاسم على الشهادة</h3>
+        <div class="field"><input id="cert-name" value="${esc(S.name)}" maxlength="34" placeholder="اكتب اسمك زي ما تحب يظهر"></div>
+        <button class="btn" data-act="cert-name">حفظ الاسم وإعادة الرسم</button>
+        <p class="small muted" style="margin:8px 0 0">${MP.hasAcct() ? 'الشهادة هتتسجل على حسابك ويتولد لينك تحقق.' : 'من غير حساب: الصورة تطلع عادي، بس لينك التحقق محتاج تسجيل دخول.'}</p>
+      </div>
+      <div class="grid2">
+        <button class="btn gold" data-act="cert-dl">تحميل الصورة</button>
+        <button class="btn" data-act="cert-share">مشاركة</button>
+      </div>
+      <div class="card center" id="cert-link-box">
+        <p class="small muted" style="margin:0 0 8px">لينك التحقق (أي حد يفتحه يتأكد إن الشهادة حقيقية):</p>
+        <p class="small" id="cert-link" dir="ltr" style="word-break:break-all">—</p>
+        <button class="btn ghost sm" data-act="cert-link">توليد/نسخ لينك التحقق</button>
+      </div>
+      <p class="foot-note">شهادة إتمام تدريب من إتقان Quiz — ليست شهادة مهنية معتمدة.</p>`;
+    drawCert();
+    window.scrollTo(0, 0);
+  }
+  function certData() {
+    const d = CERT_D;
+    return {
+      id: d.id || '—', name: S.name || 'ضيف', exam: d.exam, score: d.score, total: d.total,
+      pct: d.pct, date: d.ts, dateAr: arDate(d.ts)
+    };
+  }
+  function drawCert() {
+    const cv = document.getElementById('cert-cv');
+    if (cv && window.CERT) CERT.draw(cv, certData());
+  }
+  async function certIssue() {
+    if (CERT_D.saved) return true;
+    if (!MP.hasAcct()) return false;
+    if (!CERT_D.id) CERT_D.id = CERT.newId();
+    const d = certData();
+    await MP.certCreate({
+      id: d.id, name: d.name.slice(0, 34), exam: String(d.exam).slice(0, 60), score: d.score, total: d.total,
+      pct: d.pct, date: d.date, uid: (MP.acctInfo() || {}).uid || '', site: 'quiz', ts: Date.now()
+    });
+    CERT_D.saved = true;
+    return true;
+  }
+
+  function showCertLink(copy) {
+    const el = document.getElementById('cert-link');
+    if (!el || !CERT_D || !CERT_D.id) return;
+    const u = CERT.verifyUrl(CERT_D.id);
+    el.innerHTML = `<a href="${u}" target="_blank" rel="noopener">${u}</a>`;
+    if (copy) { try { navigator.clipboard.writeText(u); toast('اتنسخ لينك التحقق'); } catch (e) { } }
+  }
+
   // ---------- router ----------
   function render() {
     paintPts();
@@ -622,6 +692,7 @@
     else if (cur === 'session') vSession(parts[1]);
     else if (cur === 'duel') vDuel();
     else if (cur === 'board') vBoard(parts[1]);
+    else if (cur === 'cert') vCert();
     else if (cur === 'account') vAccount();
     else vHome();
     window.scrollTo(0, 0);
@@ -693,6 +764,28 @@
     else if (act === 'auth-go') authGo(el.dataset.mode);
     else if (act === 'signout') { await MP.signOut(); toast('تم تسجيل الخروج'); render(); }
     else if (act === 'netin') { if (window.NET) NET.goIfrs('account'); }
+    else if (act === 'cert') { if (!CERT_D) return toast('اخلّص امتحان الأول'); go('cert'); }
+    else if (act === 'cert-name') {
+      const v = (document.getElementById('cert-name') || {}).value || '';
+      S.name = v.trim().slice(0, 34); save(); drawCert(); toast('تم حفظ الاسم');
+    }
+    else if (act === 'cert-dl') {
+      const cv = document.getElementById('cert-cv'); if (!cv) return;
+      try { await certIssue(); } catch (e) { toast('اتعملت الصورة بس التحقق مش متاح دلوقتي'); }
+      CERT.download(cv, certData());
+      if (CERT_D.saved) showCertLink();
+    }
+    else if (act === 'cert-share') {
+      const cv = document.getElementById('cert-cv'); if (!cv) return;
+      try { await certIssue(); } catch (e) { }
+      const r = await CERT.share(cv, certData());
+      toast(r === 'shared' ? 'تم فتح المشاركة' : r === 'copied' ? 'اتنسخ نص الشهادة واللينك' : 'المشاركة مش مدعومة هنا');
+      if (CERT_D.saved) showCertLink();
+    }
+    else if (act === 'cert-link') {
+      try { const ok = await certIssue(); if (!ok) return toast('سجّل دخول الأول عشان لينك التحقق يشتغل'); showCertLink(true); }
+      catch (e) { toast('تعذّر توليد اللينك'); }
+    }
     else if (act === 'guest') { toast('تمام، أنت داخل كضيف — تقدّمك محفوظ على الجهاز ده'); go('home'); }
     else if (act === 'google') {
       try { const s = await MP.signInGoogle(); toast('تم الدخول: ' + (s.email || '')); render(); }
