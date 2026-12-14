@@ -643,7 +643,7 @@
   function certData() {
     const d = CERT_D;
     return {
-      id: d.id || '—', name: S.name || 'ضيف', exam: d.exam, score: d.score, total: d.total,
+      id: d.id || '', name: S.name || 'ضيف', exam: d.exam, score: d.score, total: d.total,
       pct: d.pct, date: d.ts, dateAr: arDate(d.ts)
     };
   }
@@ -661,6 +661,7 @@
       pct: d.pct, date: d.date, uid: (MP.acctInfo() || {}).uid || '', site: 'quiz', ts: Date.now()
     });
     CERT_D.saved = true;
+    try { drawCert(); showCertLink(); } catch (e) { }
     return true;
   }
 
