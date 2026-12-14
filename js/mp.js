@@ -116,6 +116,19 @@
       return true;
     },
     async signOut() { saveAcct(null); },
+    token() { return acctToken(); },
+    async certCreate(d) {
+      const t = await acctToken();
+      const r = await f(FS + '/certs/' + d.id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: encF(d) }) });
+      if (!r.ok) throw new Error('E' + r.status);
+      return true;
+    },
+    async certGet(id) {
+      const r = await f(FS + '/certs/' + String(id).toUpperCase());
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('E' + r.status);
+      return docOut(r.j);
+    },
     netSession() { return root.NET ? root.NET.get() : null; },
     adopt(s) { if (!s || !s.rt) return false; saveAcct({ uid: s.uid, tok: s.tok, rt: s.rt, exp: s.exp, email: s.email, ver: s.ver }); return true; },
     async signInGoogle() {
