@@ -93,7 +93,7 @@
     document.documentElement.lang = l === 'en' ? 'en' : 'ar';
     document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl';
     const btn = document.getElementById('lang-btn');
-    if (btn) btn.textContent = l === 'en' ? 'ع' : 'EN';
+    if (btn) btn.textContent = l === 'en' ? 'العربية' : 'English';
     if (l === 'en') apply(document.body);
     if (window.EQ_ONLANG) window.EQ_ONLANG(l);
   }
@@ -101,7 +101,7 @@
   function boot() {
     const btn = document.getElementById('lang-btn');
     if (btn) {
-      btn.textContent = lang === 'en' ? 'ع' : 'EN';
+      btn.textContent = lang === 'en' ? 'العربية' : 'English';
       btn.addEventListener('click', () => setLang(lang === 'en' ? 'ar' : 'en'));
     }
     document.documentElement.lang = lang === 'en' ? 'en' : 'ar';
