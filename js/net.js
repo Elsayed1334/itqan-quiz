@@ -61,7 +61,11 @@
     if (NET_HOSTS.indexOf(location.hostname) < 0) return Promise.reject(new Error('GOOGLE_HOST'));
     const nc = Math.random().toString(36).slice(2) + Date.now().toString(36);
     try { sessionStorage.setItem('itqan-gnonce', nc); } catch (e) { }
-    const back = location.origin + location.pathname;
+    /* نطاق quiz.itqan-ifrs.com لسه مش مسجّل في عميل OAuth، فبنرجّع على المسار المسجّل
+       (elsayed1334.github.io/itqan-quiz/) وهو بيحوّل تلقائيًا للنطاق الجديد مع الـfragment. */
+    const back = (location.hostname === 'quiz.itqan-ifrs.com')
+      ? 'https://elsayed1334.github.io/itqan-quiz/'
+      : location.origin + location.pathname;
     location.href = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=' + CID +
       '&redirect_uri=' + encodeURIComponent(back) +
       '&response_type=id_token&scope=openid%20email%20profile&nonce=' + nc + '&state=' + nc + '&prompt=select_account';
