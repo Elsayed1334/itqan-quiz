@@ -111,7 +111,7 @@
     c.fillText(d.dateAr || '', W / 2, H - 122);
     c.save(); c.direction = 'ltr';
     c.fillStyle = 'rgba(159,179,205,.8)'; c.font = '500 22px ' + FONT;
-    c.fillText('elsayed1334.github.io/itqan-quiz', W / 2, H - 84);
+    c.fillText('quiz.itqan-ifrs.com', W / 2, H - 84);
     c.restore();
     c.fillStyle = 'rgba(200,214,234,.45)'; c.font = '500 17px ' + FONT;
     c.fillText('أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان Quiz', W / 2, H - 48);
@@ -133,7 +133,7 @@
     const blob = await toBlob(cv);
     const file = new File([blob], 'itqan-daily-' + (d.day || '') + '.png', { type: 'image/png' });
     const txt = 'سؤال اليوم في إتقان Quiz — ' + (d.ok ? 'جاوبت صح ✅' : 'جاوبت غلط ❌') +
-      (d.streak ? ' — سلسلتي ' + d.streak + ' يوم 🔥' : '') + '\nhttps://elsayed1334.github.io/itqan-quiz/';
+      (d.streak ? ' — سلسلتي ' + d.streak + ' يوم 🔥' : '') + '\nhttps://quiz.itqan-ifrs.com/';
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], text: txt, title: 'سؤال اليوم — إتقان Quiz' }); return 'shared'; } catch (e) { }
     }

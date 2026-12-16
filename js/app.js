@@ -604,7 +604,7 @@
         </div>` : `<div class="card">
           <h3>حساب واحد لكل شبكة إتقان</h3>
           <p class="muted small">اختياري — تقدر تفضل ضيف. الضيف بيحفظ تقدّمه على الجهاز. بحساب واحد، تقدّمك يتزامن مع كل أجهزتك، ونفس الحساب يفتح <b>إتقان IFRS</b> و<b>إتقان SOCPA</b>.</p>
-          ${(location.hostname === 'elsayed1334.github.io') ? `<button class="btn" data-act="google" style="margin:8px 0 4px">الدخول بحساب Google</button><button class="btn ghost" data-act="netin" style="margin:0 0 4px">الدخول بحساب إتقان IFRS</button><p class="muted small" style="margin:0 0 10px">نفس حسابك على إتقان IFRS — من غير ما تكتبه تاني.</p>` : ''}
+          ${(location.hostname === 'elsayed1334.github.io' || location.hostname === 'quiz.itqan-ifrs.com') ? `<button class="btn" data-act="google" style="margin:8px 0 4px">الدخول بحساب Google</button><button class="btn ghost" data-act="netin" style="margin:0 0 4px">الدخول بحساب إتقان IFRS</button><p class="muted small" style="margin:0 0 10px">نفس حسابك على إتقان IFRS — من غير ما تكتبه تاني.</p>` : ''}
           <button class="btn ghost" data-act="guest" style="margin:0 0 8px">المتابعة كضيف — من غير تسجيل</button>
           <div class="tabs2" style="margin-top:8px">
             <button class="on" data-act="auth-tab" data-tab="in" id="tab-in">دخول</button>

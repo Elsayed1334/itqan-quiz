@@ -11,11 +11,12 @@
   const G_REDIRECT = 'https://elsayed1334.github.io/zomala/'; /* المسار المسجّل في Google OAuth */
   const IFRS_SSO = 'https://itqan-ifrs.com/net.html';
   const IFRS_ORIGIN = 'https://itqan-ifrs.com';
-  const NET_HOST = 'elsayed1334.github.io';
+  const NET_HOST = 'quiz.itqan-ifrs.com';
+  const NET_HOSTS = ['quiz.itqan-ifrs.com', 'elsayed1334.github.io'];
   const SITES = {
     ifrs: 'https://itqan-ifrs.com/',
     socpa: 'https://elsayed1334.github.io/zomala/',
-    quiz: 'https://elsayed1334.github.io/itqan-quiz/'
+    quiz: 'https://quiz.itqan-ifrs.com/'
   };
 
   const LS = (typeof localStorage !== 'undefined') ? localStorage : { _d: {}, getItem(k) { return this._d[k] || null }, setItem(k, v) { this._d[k] = v }, removeItem(k) { delete this._d[k] } };
@@ -57,7 +58,7 @@
 
   /* دخول Google: تحويل كامل على مسار الموقع نفسه (مسجّل في عميل OAuth) */
   function google() {
-    if (location.hostname !== NET_HOST) return Promise.reject(new Error('GOOGLE_HOST'));
+    if (NET_HOSTS.indexOf(location.hostname) < 0) return Promise.reject(new Error('GOOGLE_HOST'));
     const nc = Math.random().toString(36).slice(2) + Date.now().toString(36);
     try { sessionStorage.setItem('itqan-gnonce', nc); } catch (e) { }
     const back = location.origin + location.pathname;
