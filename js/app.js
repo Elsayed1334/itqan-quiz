@@ -139,7 +139,8 @@
     QS = {
       list, refs: cfg.refs, ords, i: 0, picks: new Array(list.length).fill(null), mode: cfg.mode, title: cfg.title,
       limit: cfg.seconds || 0, left: cfg.seconds || 0, start: Date.now(), key: cfg.key || '',
-      duel: cfg.duel || null, track: cfg.track || ''
+      duel: cfg.duel || null, track: cfg.track || '',
+      rev: new Array(list.length).fill(false)
     };
     if (QS.limit) {
       clearInterval(QS._t);
@@ -178,6 +179,7 @@
     const it = QS.list[QS.i];
     const picked = QS.picks[QS.i];
     const practice = QS.mode === 'practice';
+    const rev = !!(QS.rev && QS.rev[QS.i]);
     const letters = (window.EQ_I18N && window.EQ_I18N.lang === 'en') ? ['A', 'B', 'C', 'D', 'E'] : ['أ', 'ب', 'ج', 'د', 'هـ'];
     view.innerHTML = `
       <div class="q-head">
@@ -190,20 +192,21 @@
         <div class="q-text">${esc(it.q)}</div>
         ${it.opts.map((o, k) => {
       let cls = 'opt';
-      if (picked !== null) {
+      if (picked !== null || rev) {
         if (practice) { if (o.ok) cls += ' correct'; else if (k === picked) cls += ' wrong'; }
         else if (k === picked) cls += ' sel';
       }
-      return `<button class="${cls}" data-act="pick" data-k="${k}" ${picked !== null && practice ? 'disabled' : ''}>
+      return `<button class="${cls}" data-act="pick" data-k="${k}" ${(picked !== null && practice) || rev ? 'disabled' : ''}>
             <span class="k">${letters[k]}</span><span>${esc(o.txt)}</span></button>`;
     }).join('')}
         ${picked !== null && practice ? `<div class="explain ${it.opts[picked].ok ? 'ok' : 'no'}">
             ${it.opts[picked].ok ? 'إجابة صحيحة.' : 'الإجابة الصحيحة: ' + esc(it.opts.find(o => o.ok).txt)}
-            ${it.e ? '<br>' + esc(it.e) : ''}</div>` : ''}
+            ${it.e ? '<br>' + esc(it.e) : ''}</div>` : (rev ? `<div class="explain">الإجابة الصحيحة: ${esc(it.opts.find(o => o.ok).txt)}${it.e ? '<br>' + esc(it.e) : ''}</div>` : '')}
       </div>
       <div class="q-foot">
+        ${practice && picked === null && !rev ? `<button class="btn ghost" data-act="reveal">شوف الحل</button>` : ''}
         ${picked === null ? `<button class="btn gold" data-act="pick-none" ${QS.mode === 'exam' || QS.mode === 'daily' || QS.mode === 'duel' ? '' : 'disabled'}>تخطي</button>` : ''}
-        <button class="btn" data-act="next" ${picked === null && practice ? 'disabled' : ''}>${QS.i === QS.list.length - 1 ? 'إنهاء وعرض النتيجة' : 'التالي'}</button>
+        <button class="btn" data-act="next" ${picked === null && practice && !rev ? 'disabled' : ''}>${QS.i === QS.list.length - 1 ? 'إنهاء وعرض النتيجة' : 'التالي'}</button>
       </div>
       <p class="foot-note">أسئلة تدريبية بأسلوب الامتحان — من تأليف إتقان Quiz.</p>`;
   }
@@ -404,6 +407,11 @@
           <div class="chev">‹</div>
         </button>`).join('')}
       <div class="card">
+        <h3>امتحانات السنين</h3>
+        <p class="muted small">دورات IFRS و SOCPA من ٢٠٢١ لـ ٢٠٢٥ كامتحان كامل بعدّاد، وبعد التسليم حل كل سؤال بشرحه.</p>
+        <button class="btn gold sm" style="width:100%" data-act="go" data-h="past">افتح امتحانات السنين (${SESSIONS.length})</button>
+      </div>
+      <div class="card">
         <h3>الدورات التدريبية والملفات</h3>
         <p class="muted small">${SESSIONS.length} دورة تدريبية بنمط الامتحان، مع مسائل طويلة وملفات Word و Excel للتحميل.</p>
         <button class="btn gold sm" style="width:100%" data-act="go" data-h="sessions">افتح الدورات (${SESSIONS.length})</button>
@@ -503,6 +511,43 @@
         <a class="btn ghost sm" href="sheets/${sn.id}.xlsx" download>تحميل Excel</a>
       </div>
       <p class="foot-note">ملف Excel فيه خلايا إدخال وصيغ تتحقق من الحل تلقائياً.</p>`;
+  }
+
+  // ---------- امتحانات السنين ----------
+  function sessionRefs(sn) {
+    const key = sn.track + ':s-' + sn.id;
+    const t = TOPICS[key];
+    return t ? t.qs.map((_, i) => ({ key, i })) : [];
+  }
+  function startSession(sn, timed) {
+    const refs = sessionRefs(sn);
+    if (!refs.length) return toast('أسئلة الدورة قيد الإعداد');
+    const secs = timed ? refs.length * 90 : 0;
+    QS_LAST = { refs, mode: timed ? 'session' : 'practice', title: sn.name, seconds: secs };
+    startQuiz(QS_LAST);
+  }
+  function vPast() {
+    const row = (sn) => `<div class="topic" style="align-items:flex-start;flex-wrap:wrap;gap:8px">
+            <div class="t-name">${esc(sn.round)}<div class="muted small">${sn.mcq.length} سؤال · ${sn.cases.length} مسائل · ${Math.round(sn.mcq.length * 1.5)} دقيقة</div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn gold sm" data-act="session-exam" data-id="${sn.id}">امتحان كامل</button>
+              <button class="btn ghost sm" data-act="session-practice" data-id="${sn.id}">سؤال بسؤال + شوف الحل</button>
+              <button class="btn ghost sm" data-act="go" data-h="session/${sn.id}">المسائل</button>
+            </div>
+          </div>`;
+    const block = (tid, label) => {
+      const list = SESSIONS.filter(s => s.track === tid).sort((a, b) => (b.year - a.year) || (a.round < b.round ? -1 : 1));
+      if (!list.length) return '';
+      const yrs = list.map(s => s.year).filter((y, i, a) => a.indexOf(y) === i);
+      return `<div class="card"><h3>${label}</h3>${yrs.map(y => `
+        <div class="muted small" style="margin:12px 0 2px;font-weight:800">${y}</div>
+        ${list.filter(s => s.year === y).map(row).join('')}`).join('')}</div>`;
+    };
+    view.innerHTML = `<h1>امتحانات السنين</h1>
+      <p class="muted small">كل دورة بتفتح كامتحان كامل بعدّاد، وبعد التسليم بتشوف الإجابة الصح وشرحها لكل سؤال. وتقدر تمشي سؤال بسؤال مع زرار «شوف الحل».</p>
+      <div class="notice" style="margin-bottom:12px">الأسئلة مؤلَّفة على نمط الدورات — ليست الأوراق الرسمية ولا منقولة من ACCA أو SOCPA.</div>
+      ${block('ifrs', 'IFRS')}${block('socpa', 'SOCPA')}
+      <p class="foot-note">عدد الدورات: ${SESSIONS.length} · الأسئلة من تأليف إتقان Quiz.</p>`;
   }
 
   function vExams() {
@@ -741,6 +786,7 @@
     else if (cur === 'exams') vExams();
     else if (cur === 'sessions') vSessions();
     else if (cur === 'session') vSession(parts[1]);
+    else if (cur === 'past') vPast();
     else if (cur === 'duel') vDuel();
     else if (cur === 'board') vBoard(parts[1]);
     else if (cur === 'cert') vCert();
@@ -762,6 +808,9 @@
     else if (act === 'home') { if (QS) { stopTimer(); QS = null; } go('home'); }
     else if (act === 'quit') { stopTimer(); QS = null; go('home'); }
     else if (act === 'pick') pick(+el.dataset.k);
+    else if (act === 'reveal') { if (QS && QS.mode === 'practice') { QS.rev[QS.i] = true; renderQuiz(); } }
+    else if (act === 'session-exam') { const sn = SESSIONS.find(x => x.id === el.dataset.id); if (sn) startSession(sn, true); }
+    else if (act === 'session-practice') { const sn = SESSIONS.find(x => x.id === el.dataset.id); if (sn) startSession(sn, false); }
     else if (act === 'pick-none') { QS.picks[QS.i] = null; next(); }
     else if (act === 'next') next();
     else if (act === 'again') { startQuiz({ refs: QS_LAST.refs, mode: QS_LAST.mode, title: QS_LAST.title, seconds: QS_LAST.seconds }); }

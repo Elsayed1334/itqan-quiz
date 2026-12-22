@@ -60,7 +60,16 @@
     'الدورات': 'Sessions', 'تدريب على الأسئلة': 'Practise questions', 'المسائل والحلول': 'Cases & solutions',
     'تحميل Word': 'Download Word', 'تحميل Excel': 'Download Excel', 'المطلوب:': 'Required:', 'إظهار الحل': 'Show solution',
     'الحل:': 'Solution:', 'المعطيات:': 'Given:', 'النتيجة': 'Result', 'محسوب': 'calculated', 'معطى (عدّله)': 'input (editable)',
-    'الترتيب': 'Ranking', 'الاسم': 'Name', 'النتيجة': 'Score'
+    'الترتيب': 'Ranking', 'الاسم': 'Name', 'النتيجة': 'Score',
+    'امتحانات السنين': 'Past papers', 'امتحان كامل': 'Full timed exam', 'شوف الحل': 'Show the answer',
+    'سؤال بسؤال + شوف الحل': 'Question by question', 'المسائل': 'Cases',
+    'كل دورة بتفتح كامتحان كامل بعدّاد، وبعد التسليم بتشوف الإجابة الصح وشرحها لكل سؤال. وتقدر تمشي سؤال بسؤال مع زرار «شوف الحل».':
+      'Every session opens as a full timed exam; after you submit you see the correct answer and its explanation for each question. You can also go question by question with a Show the answer button.',
+    'الأسئلة مؤلَّفة على نمط الدورات — ليست الأوراق الرسمية ولا منقولة من ACCA أو SOCPA.':
+      'Questions are authored in the style of past sessions — not official papers and not copied from ACCA or SOCPA.',
+    'دورات IFRS و SOCPA من ٢٠٢١ لـ ٢٠٢٥ كامتحان كامل بعدّاد، وبعد التسليم حل كل سؤال بشرحه.':
+      'IFRS and SOCPA sessions from 2021 to 2025 as full timed exams, with every answer explained after you submit.',
+    'افتح امتحانات السنين': 'Open past papers'
   };
 
   function translateText(txt) {
