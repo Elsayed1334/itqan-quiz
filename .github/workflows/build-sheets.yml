@@ -1,12 +1,16 @@
 name: build-sheets
 on:
   push:
+    branches: [main]
     paths:
       - 'data/**'
       - 'tools/build-sheets.mjs'
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: build-sheets
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,13 +18,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - run: npm i docx@9 exceljs@4 --no-fund --no-audit
       - run: node tools/build-sheets.mjs
       - name: Commit sheets
+        if: github.ref_type == 'branch'
         run: |
           git config user.name "itqan-bot"
           git config user.email "bot@users.noreply.github.com"
           git add sheets
-          git diff --quiet && echo "no changes" || git commit -m "تحديث ملفات Word و Excel للدورات"
-          git push
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "تحديث ملفات Word و Excel للدورات"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
