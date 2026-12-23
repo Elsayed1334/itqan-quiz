@@ -427,7 +427,7 @@
       <div class="card">
         <h3>تطبيق أندرويد</h3>
         <p class="muted small">نفس المحتوى داخل تطبيق مستقل، ويشتغل حتى بدون إنترنت بعد أول فتح.</p>
-        <a class="btn gold" href="https://github.com/Elsayed1334/itqan-quiz/releases/latest/download/itqan-quiz-1.1.apk" rel="noopener">تحميل التطبيق (APK)</a>
+        <a class="btn gold" href="https://github.com/Elsayed1334/itqan-quiz/releases/latest/download/itqan-quiz-1.2.apk" rel="noopener">تحميل التطبيق (APK)</a>
         <p class="muted small" style="margin-top:8px">آيفون: افتح الموقع من Safari ثم زر المشاركة ← إضافة إلى الشاشة الرئيسية.</p>
       </div>
       <div class="notice">
@@ -663,7 +663,7 @@
       <div class="notice">
         <b>عن المحتوى:</b> الأسئلة مؤلَّفة داخل إتقان Quiz بأسلوب امتحانات IFRS و SOCPA، وليست منقولة من امتحانات رسمية. المحتوى التدريبي مش بديل عن كتب الهيئات أو مذكّرات ACCA.
       </div>
-      <p class="foot-note">إتقان Quiz v1.0 · جزء من عائلة إتقان</p>`;
+      <p class="foot-note">إتقان Quiz v1.2 · جزء من عائلة إتقان</p>`;
 
     if (a) MP.me().then(m => {
       const el = document.getElementById('verify-state');
