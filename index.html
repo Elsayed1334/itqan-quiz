@@ -1,102 +1,13 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<style id="inline-css-base">
-/* شبكة إتقان — أساس الاستجابة للموبايل (ملف واحد لكل المواقع)
-   سطر واحد في كل موقع. لو حصلت مشكلة في موقع: امسح السطر من عنده بس.
-   لا يغيّر ألوان ولا خطوط الهوية — بس أحجام القراءة، أهداف اللمس، ومنع التمرير الأفقي. */
-
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-
-@media (max-width: 640px) {
-  /* 1) منع التمرير الأفقي */
-  html, body { max-width: 100%; overflow-x: hidden; }
-  body * { min-width: 0; }
-  img, video, iframe, embed, object, svg, canvas { max-width: 100% !important; height: auto; }
-  pre, code { max-width: 100%; overflow-x: auto; }
-
-  /* 2) الجداول: سكرول داخلي بدل ما تفيض الصفحة */
-  table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .tbl, .table-wrap, .table-responsive { max-width: 100%; overflow-x: auto; }
-
-  /* 3) حد أدنى للخط: 12px للتفاصيل والشرائح، 15px للمتن */
-  p, li, dd, dt, td, th, blockquote, label, figcaption { font-size: max(15px, 1em) !important; }
-  small, time, cite, figcaption,
-  .small, .meta, .sub, .subtitle, .note, .hint, .date, .time, .tag, .tags, .chip, .chips,
-  .badge, .badges, .pill, .pills, .lvl, .label, .eyebrow, .crumb, .breadcrumb, .foot, footer,
-  .muted, .src, .source, .count, .stat, .stats,
-  [class*="badge"], [class*="tag"], [class*="chip"], [class*="pill"], [class*="meta"], [class*="sub-"],
-  [class*="author"], [class*="freq"], [class*="sat"], [class*="cover"], [class*="mark"], [class*="bcard"],
-  [class*="card-"], .b, .b * {
-    font-size: max(12px, 1em) !important;
-  }
-
-  /* 4) أهداف اللمس 44px */
-  a, button, [role="button"], input, select, textarea,
-  .btn, .btn-sm, .btn-mini, .mini, .icon-btn, .iconbtn, .tab, .chip, .pill, .toggle, .lang, .lang-btn {
-    min-height: 44px !important;
-    min-width: 44px !important;
-  }
-  /* روابط النص جوه الفقرات والقوائم مش أزرار: الارتفاع بس */
-  a:not([class]):not([role]), p a, li a, td a, .txt a, .desc a, .card p a { min-width: 0 !important; }
-
-  /* 5) الهيدرات والأشرطة: تلفّ ولا تفيض */
-  header, .header, .topbar, .top-bar, .site-header, .mihna-top, .hero, .toolbar, nav {
-    max-width: 100%;
-    overflow-x: auto;
-    flex-wrap: wrap;
-  }
-  header > *, .header > *, .topbar > *, .site-header > * { max-width: 100%; }
-
-  /* 6) جولة ٢: حملة النص الصغير المتبقي (عناصر inline بدون كلاس + كلاسات المواقع) */
-  span, b, i, em, strong, small, cite, time, sup, sub, mark, abbr, code, kbd, s, u, q, dfn {
-    font-size: max(12px, 1em) !important;
-  }
-  .tsub, .nen, .lbl, .tpl, .tgroup, .plat, .cur, .brand-sub, .en, .ar, .origlbl,
-  .cnum, .lb, .empty, .themebtn, .langbtn, .no, .offi, .freq, .satname {
-    font-size: max(12px, 1em) !important;
-  }
-
-  /* 7) جولة ٢: أهداف اللمس — الحشو مش تكبير الخط */
-  a, button, [role="button"] { display: inline-flex; align-items: center; justify-content: center; }
-  a:not([class]), a.open, button.langbtn, button.tpl, button.btn, .themebtn {
-    min-height: 44px !important;
-    min-width: 44px !important;
-    padding-block: 8px;
-    padding-inline: 6px;
-  }
-  /* روابط النص جوه المتن: مساحة اللمس من السطر نفسه، مش بلوك ٤٤px */
-  p a, li a, td a, dd a, .prose a, .desc a, .txt a, .card p a, .hero p a {
-    min-height: 0 !important;
-    min-width: 0 !important;
-    padding-block: 0;
-    display: inline;
-  }
-}
-
-/* ===== إعلانات (نسخة نهائية 18 ديسمبر): مقاس الشبكة زي ما هو، متمركز، بدون قص ===== */
-html body .adsx,html body .adsx-slot,html body [data-adsx-slot],html body [class*="ad-slot"],html body [class*="adslot"]{
-  display:block!important;width:auto!important;max-width:100%!important;
-  height:auto!important;min-height:0!important;max-height:none!important;
-  margin:14px auto!important;padding:0!important;overflow:visible!important;
-  border-radius:14px;box-shadow:0 6px 18px rgba(15,42,29,.10);background:transparent;text-align:center;
-}
-html body .adsx iframe,html body .adsx-slot iframe,html body [data-adsx-slot] iframe,html body [class*="ad-slot"] iframe,html body [class*="adslot"] iframe{
-  max-width:100%!important;border:0!important;border-radius:12px!important;display:block!important;margin:0 auto!important;
-}
-html body .adsx img,html body .adsx-slot img,html body [data-adsx-slot] img{max-width:100%!important;height:auto!important;display:block!important;margin:0 auto!important;border-radius:12px!important}
-html body .adsx:empty,html body .adsx-slot:empty,html body [data-adsx-slot]:empty{display:none!important}
-body:has([data-adsx-slot="end-of-main"]) > .adsx[data-adsx-slot="before-main"],
-body:has([data-adsx-slot="end-of-main"]) > .adsx-top{display:none!important}
-#app:has(> .adsx-top),.app:has(> .adsx-top){display:flex!important;flex-direction:column!important}
-#app > .adsx-top,.app > .adsx-top,#app > .adsx[data-adsx-slot="before-main"],.app > .adsx[data-adsx-slot="before-main"]{order:9!important}
-</style>
+<link rel="stylesheet" href="https://elsayed1334.github.io/base.css?v=7">
 <meta property="og:image" content="https://elsayed1334.github.io/ads/og/quiz.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://quiz.itqan-ifrs.com/">
-<meta property="og:title" content="إتقان Quiz | ITQAN QUIZ — تدريب IFRS و SOCPA">
-<meta property="og:description" content="إتقان Quiz: بنك أسئلة تدريبية بأسلوب امتحانات IFRS و SOCPA، امتحانات شاملة، تحدّي بين الزوار ولوحة ترتيب.">
+<meta property="og:title" content="إتقان Quiz | ITQAN QUIZ — تدريب IFRS و SOCPA و CIA و CPA و CMA">
+<meta property="og:description" content="إتقان Quiz: بنك أسئلة تدريبية بأسلوب امتحانات IFRS و SOCPA و CIA و CPA، امتحانات شاملة بالوقت، تحدّي بين الزوار ولوحة ترتيب.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="إتقان Quiz">
 <meta property="og:locale" content="ar_AR">
@@ -105,8 +16,8 @@ body:has([data-adsx-slot="end-of-main"]) > .adsx-top{display:none!important}
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>إتقان Quiz | ITQAN QUIZ — تدريب IFRS و SOCPA</title>
-<meta name="description" content="إتقان Quiz: بنك أسئلة تدريبية بأسلوب امتحانات IFRS و SOCPA، امتحانات شاملة، تحدّي بين الزوار ولوحة ترتيب.">
+<title>إتقان Quiz | ITQAN QUIZ — تدريب IFRS و SOCPA و CIA و CPA و CMA</title>
+<meta name="description" content="إتقان Quiz: بنك أسئلة تدريبية بأسلوب امتحانات IFRS و SOCPA و CIA و CPA، امتحانات شاملة بالوقت، تحدّي بين الزوار ولوحة ترتيب.">
 <meta name="theme-color" content="#0b1b3a">
 <link rel="manifest" href="manifest.json?v=1">
 <link rel="icon" href="assets/icon-192.png">
@@ -115,39 +26,7 @@ body:has([data-adsx-slot="end-of-main"]) > .adsx-top{display:none!important}
 <meta name="apple-mobile-web-app-title" content="إتقان Quiz">
 <link rel="stylesheet" href="style.css?v=44">
 <style id="tap44">@media (max-width:640px){button,[role=button],.btn,.chip,.tab,.icon-btn,.iconbtn,.fav,.fav-btn,.qact,.cat-chip,.tag,.l,.q,.mini,.mini-wa,.tool,.tpl,.sw,.ico,.x,.copy,.lang,.lang-btn,.langsw,.cpb,.theme-btn,.prod-store,.link-more,.offer-meta,.btn-sm,.btn.sm,.btn.ghost,.btn.gold,.btn.primary,.btn.s,.on,.rm-b,.rm-x,.pb,.js-copyrss{min-height:44px;display:inline-flex;align-items:center;justify-content:center}button,.icon-btn,.iconbtn,.fav,.fav-btn,.x,.ico,.tool,.sw,.copy,.lang,.lang-btn,.theme-btn,.lang-toggle,.mini,.mini-wa,.qact,.rm-b,.rm-x{min-width:44px}}</style>
-<style id="inline-css-xnet">
-/* شريط شبكة إتقان المشترك — ملف واحد لكل المواقع
-   على الموبايل بيلفّ على سطرين بدل ما آخر عنصر يتقطع عند الحد */
-@media (max-width:640px){
-  #netstrip,.xnet{
-    flex-wrap:wrap!important;
-    white-space:normal!important;
-    overflow-x:visible!important;
-    justify-content:center!important;
-    row-gap:5px!important;
-    padding-top:7px!important;
-    padding-bottom:9px!important;
-  }
-  #netstrip>*,.xnet>*{white-space:normal!important}
-}
-
-/* ===== إعلانات (نسخة نهائية 18 ديسمبر): مقاس الشبكة زي ما هو، متمركز، بدون قص ===== */
-html body .adsx,html body .adsx-slot,html body [data-adsx-slot],html body [class*="ad-slot"],html body [class*="adslot"]{
-  display:block!important;width:auto!important;max-width:100%!important;
-  height:auto!important;min-height:0!important;max-height:none!important;
-  margin:14px auto!important;padding:0!important;overflow:visible!important;
-  border-radius:14px;box-shadow:0 6px 18px rgba(15,42,29,.10);background:transparent;text-align:center;
-}
-html body .adsx iframe,html body .adsx-slot iframe,html body [data-adsx-slot] iframe,html body [class*="ad-slot"] iframe,html body [class*="adslot"] iframe{
-  max-width:100%!important;border:0!important;border-radius:12px!important;display:block!important;margin:0 auto!important;
-}
-html body .adsx img,html body .adsx-slot img,html body [data-adsx-slot] img{max-width:100%!important;height:auto!important;display:block!important;margin:0 auto!important;border-radius:12px!important}
-html body .adsx:empty,html body .adsx-slot:empty,html body [data-adsx-slot]:empty{display:none!important}
-body:has([data-adsx-slot="end-of-main"]) > .adsx[data-adsx-slot="before-main"],
-body:has([data-adsx-slot="end-of-main"]) > .adsx-top{display:none!important}
-#app:has(> .adsx-top),.app:has(> .adsx-top){display:flex!important;flex-direction:column!important}
-#app > .adsx-top,.app > .adsx-top,#app > .adsx[data-adsx-slot="before-main"],.app > .adsx[data-adsx-slot="before-main"]{order:9!important}
-</style>
+<link rel="stylesheet" href="https://elsayed1334.github.io/xnet.css?v=6">
 <link rel="canonical" href="https://quiz.itqan-ifrs.com/">
 </head>
 <body>
@@ -182,7 +61,7 @@ html[lang="en"] .mihna-top .mt-en,html[data-lang="en"] .mihna-top .mt-en{display
       <img src="assets/logo-320.jpg" alt="شعار إتقان Quiz" class="brand-logo">
       <div class="brand-txt">
         <strong>إتقان Quiz</strong>
-        <span>ITQAN QUIZ · IFRS • SOCPA</span>
+        <span>ITQAN QUIZ · IFRS • SOCPA • CIA • CPA • CMA</span>
       </div>
     </div>
     <div class="topbar-side">
@@ -193,6 +72,7 @@ html[lang="en"] .mihna-top .mt-en,html[data-lang="en"] .mihna-top .mt-en{display
   </header>
 
   <div class="xnet"> <b>مواقع شبكة إتقان</b> <a href="https://itqan-ifrs.com/">IFRS</a> <a href="https://zomala.itqan-ifrs.com/">SOCPA</a> <a href="https://quiz.itqan-ifrs.com/" class="cur">Quiz</a> </div>
+  <div class="xnet" id="sec-nav"> <b>أقسام كويز</b> <a href="#tracks" data-sec="ifrs">IFRS</a> <a href="#tracks" data-sec="socpa">SOCPA</a> <a href="#tracks" data-sec="cia">CIA</a> <a href="#tracks" data-sec="cpa">CPA</a> <a href="#tracks" data-sec="cma">CMA</a> </div>
 
   <main id="view" class="view"></main>
 
@@ -255,7 +135,24 @@ html[lang="en"] .mihna-ch .mihna-en{display:inline}
 <script src="js/mp.js?v=42"></script>
 <script src="js/cert.js?v=41"></script>
 <script src="js/daily.js?v=41"></script>
-<script src="js/app.js?v=43"></script>
+<script src="js/app.js?v=44"></script>
+<script>
+(function(){
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('#sec-nav a[data-sec]');
+    if(!a) return;
+    e.preventDefault();
+    var id = a.getAttribute('data-sec');
+    location.hash = 'tracks';
+    setTimeout(function(){
+      var cards = document.querySelectorAll('#view .card h3');
+      for (var i=0;i<cards.length;i++){
+        if (cards[i].textContent.trim() === id.toUpperCase()) { cards[i].scrollIntoView({block:'start'}); break; }
+      }
+    }, 60);
+  });
+})();
+</script>
 <script src="assistant/widget.js?v=1" defer></script>
 <script src="https://elsayed1334.github.io/ads/ads.js?v=1" defer></script>
 <!--itqan-net-footer--><nav class="itqan-net" aria-label="مواقع شبكة إتقان" style="margin:28px 0 0;padding:16px 12px;border-top:1px solid rgba(128,128,128,.35);display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;align-items:center;font-size:13px;line-height:1.9;text-align:center"><b style="font-weight:700">شبكة إتقان:</b> <a href="https://itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">إتقان IFRS</a> <a href="https://zomala.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">إتقان SOCPA</a> <a href="https://dafatir.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">دفاتر — قيود ومحاسبة</a> <a href="https://mizan.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">ميزان — تحليل القوائم</a> <a href="https://hesba.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">حاسبة الرواتب</a> <a href="https://network.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">كل مواقع الشبكة</a></nav>
