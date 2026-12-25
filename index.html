@@ -138,19 +138,36 @@ html[lang="en"] .mihna-ch .mihna-en{display:inline}
 <script src="js/app.js?v=44"></script>
 <script>
 (function(){
+  function cardOf(id){
+    var cards = document.querySelectorAll('#view .card h3');
+    for (var i=0;i<cards.length;i++){
+      if (cards[i].textContent.trim() === id.toUpperCase()) return cards[i].closest('.card');
+    }
+    return null;
+  }
+  function openSec(id, tries){
+    var card = cardOf(id);
+    if (!card) { if (tries > 0) setTimeout(function(){ openSec(id, tries-1); }, 250); return; }
+    var btn = card.querySelector('[data-act="opentrack"]');
+    if (btn) { btn.click(); setTimeout(function(){ var c = cardOf(id); if (c) c.scrollIntoView({block:'start'}); }, 900); return; }
+    card.scrollIntoView({block:'start'});
+  }
   document.addEventListener('click', function(e){
     var a = e.target.closest && e.target.closest('#sec-nav a[data-sec]');
     if(!a) return;
     e.preventDefault();
     var id = a.getAttribute('data-sec');
     location.hash = 'tracks';
-    setTimeout(function(){
-      var cards = document.querySelectorAll('#view .card h3');
-      for (var i=0;i<cards.length;i++){
-        if (cards[i].textContent.trim() === id.toUpperCase()) { cards[i].scrollIntoView({block:'start'}); break; }
-      }
-    }, 60);
+    setTimeout(function(){ openSec(id, 6); }, 80);
   });
+  // لينك مباشر للقسم: /?s=cia#tracks
+  try {
+    var sec = new URLSearchParams(location.search).get('s');
+    if (sec) {
+      if (location.hash !== '#tracks') location.hash = 'tracks';
+      setTimeout(function(){ openSec(sec, 12); }, 200);
+    }
+  } catch (e) { }
 })();
 </script>
 <script src="assistant/widget.js?v=1" defer></script>
