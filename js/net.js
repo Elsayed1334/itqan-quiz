@@ -8,14 +8,14 @@
   const NETK = 'itqan-net-v1';
   const IDT = 'https://identitytoolkit.googleapis.com/v1/';
   const TOK = 'https://securetoken.googleapis.com/v1/token?key=' + KEY;
-  const G_REDIRECT = 'https://elsayed1334.github.io/zomala/'; /* المسار المسجّل في Google OAuth */
+  const G_REDIRECT = 'https://zomala.itqan-ifrs.com/'; /* المسار المسجّل في Google OAuth */
   const IFRS_SSO = 'https://itqan-ifrs.com/net.html';
   const IFRS_ORIGIN = 'https://itqan-ifrs.com';
   const NET_HOST = 'quiz.itqan-ifrs.com';
   const NET_HOSTS = ['quiz.itqan-ifrs.com', 'elsayed1334.github.io'];
   const SITES = {
     ifrs: 'https://itqan-ifrs.com/',
-    socpa: 'https://elsayed1334.github.io/zomala/',
+    socpa: 'https://zomala.itqan-ifrs.com/',
     quiz: 'https://quiz.itqan-ifrs.com/'
   };
 

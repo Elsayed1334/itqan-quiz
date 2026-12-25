@@ -2,8 +2,8 @@ const puppeteer=require('puppeteer-core'),fs=require('fs');
 const OUT='/home/sandbox/etqan-quiz/cross'; fs.mkdirSync(OUT,{recursive:true});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const SITES=[
- {name:'quiz', url:'https://elsayed1334.github.io/itqan-quiz/?v=21#home'},
- {name:'socpa', url:'https://elsayed1334.github.io/zomala/?v=2'},
+ {name:'quiz', url:'https://quiz.itqan-ifrs.com/?v=21#home'},
+ {name:'socpa', url:'https://zomala.itqan-ifrs.com/?v=2'},
  {name:'ifrs', url:'https://itqan-ifrs.com/?v=2'}
 ];
 (async()=>{

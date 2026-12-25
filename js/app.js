@@ -645,7 +645,7 @@
         </div>
         <div class="card">
           <h3>حساب واحد لكل شبكة إتقان</h3>
-          <p class="small muted">نفس الحساب بيفتح <a href="https://itqan-ifrs.com/">إتقان IFRS</a> و<a href="https://elsayed1334.github.io/zomala/">إتقان SOCPA</a> — سجّلت هنا، هتلاقي نفسك داخل هناك.</p>
+          <p class="small muted">نفس الحساب بيفتح <a href="https://itqan-ifrs.com/">إتقان IFRS</a> و<a href="https://zomala.itqan-ifrs.com/">إتقان SOCPA</a> — سجّلت هنا، هتلاقي نفسك داخل هناك.</p>
         </div>` : `<div class="card">
           <h3>حساب واحد لكل شبكة إتقان</h3>
           <p class="muted small">اختياري — تقدر تفضل ضيف. الضيف بيحفظ تقدّمه على الجهاز. بحساب واحد، تقدّمك يتزامن مع كل أجهزتك، ونفس الحساب يفتح <b>إتقان IFRS</b> و<b>إتقان SOCPA</b>.</p>

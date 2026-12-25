@@ -5,7 +5,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const br=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage']});
 const p=await br.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,150)));
 await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
-await p.goto('https://elsayed1334.github.io/itqan-quiz/?v=15#home',{waitUntil:'networkidle2'});
+await p.goto('https://quiz.itqan-ifrs.com/?v=15#home',{waitUntil:'networkidle2'});
 await sleep(700);
 const arStats=await p.evaluate(()=>document.querySelector('.hero-stats').innerText.replace(/\n/g,' | '));
 // switch to English
