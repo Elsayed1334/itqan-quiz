@@ -7,41 +7,97 @@
   const RAW = (window.EQ_DATA || []);
   const TRACKS = [];
   const _byId = {};
-  RAW.forEach(t => {
-    if (!_byId[t.id]) { _byId[t.id] = { id: t.id, name: t.name, sub: t.sub, topics: [] }; TRACKS.push(_byId[t.id]); }
-    (t.topics || []).forEach(tp => _byId[t.id].topics.push(tp));
-  });
   const TOPICS = {};   // topicId -> {trackId, trackName, id, name, qs:[{id,q,o,c,e}]}
   const TIDS = {};     // trackId -> [topicId]
   const ALLQ = [];     // [{tid, qi, id}]
   let TOTALQ = 0;
+  let SESSIONS = [];
 
-  TRACKS.forEach(t => {
-    TIDS[t.id] = [];
-    t.topics.forEach(tp => {
-      const key = t.id + ':' + tp.id;
-      tp.qs.forEach((q, i) => { q.id = key + ':' + i; });
-      TOPICS[key] = { trackId: t.id, trackName: t.name, id: tp.id, key, name: tp.name, qs: tp.qs };
-      TIDS[t.id].push(key);
-      tp.qs.forEach((q, i) => ALLQ.push({ key, i }));
-      TOTALQ += tp.qs.length;
+  // أقسام الشهادات: ملفات بنك الأسئلة كبيرة، فبتتحمّل أول مرة يتفتح القسم
+  const EXTRA_TRACKS = [
+    { id: 'cia', name: 'CIA', sub: 'مراجع داخلي معتمد — Certified Internal Auditor', qs: 954,
+      files: ['data/cia-p1.js', 'data/cia-p2.js', 'data/cia-p3.js'] },
+    { id: 'cpa', name: 'CPA', sub: 'محاسب قانوني أمريكي — Uniform CPA Examination', qs: 1026,
+      files: ['data/cpa-p1.js', 'data/cpa-p2.js', 'data/cpa-p3.js', 'data/cpa-p4.js', 'data/cpa-p5.js', 'data/cpa-p6.js'] },
+    { id: 'cma', name: 'CMA', sub: 'محاسب إداري معتمد — Certified Management Accountant', qs: 764,
+      files: ['data/cma-p1.js', 'data/cma-p2.js'] }
+  ];
+  const _loading = {};
+
+  function buildData() {
+    TRACKS.length = 0;
+    Object.keys(_byId).forEach(k => { delete _byId[k]; });
+    Object.keys(TOPICS).forEach(k => { delete TOPICS[k]; });
+    Object.keys(TIDS).forEach(k => { delete TIDS[k]; });
+    ALLQ.length = 0;
+    TOTALQ = 0;
+
+    (window.EQ_DATA || []).forEach(t => {
+      if (!_byId[t.id]) { _byId[t.id] = { id: t.id, name: t.name, sub: t.sub, topics: [] }; TRACKS.push(_byId[t.id]); }
+      (t.topics || []).forEach(tp => _byId[t.id].topics.push(tp));
     });
-  });
 
-  // الدورات التدريبية (أسئلة بنمط كل دورة) تُدمج كمواضيع داخل المسار
-  const SESSIONS = (window.EQ_SESSIONS || []).slice();
-  SESSIONS.forEach(sn => {
-    const tr = TRACKS.find(t => t.id === sn.track);
-    if (!tr) return;
-    const key = sn.track + ':s-' + sn.id;
-    const qs = sn.mcq.map(q => ({ id: key, q: q.q, o: q.o, c: q.c, e: q.e, en: q.en, oen: q.oen, een: q.een }));
-    qs.forEach((q, i) => { q.id = key + ':' + i; });
-    TOPICS[key] = { trackId: sn.track, trackName: tr.name, id: 's-' + sn.id, key, name: sn.name, nameEn: sn.nameEn, qs };
-    TIDS[sn.track].push(key);
-    qs.forEach((q, i) => ALLQ.push({ key, i }));
-    TOTALQ += qs.length;
-    tr.topics.push({ id: 's-' + sn.id, name: sn.name, qs });
-  });
+    TRACKS.forEach(t => {
+      TIDS[t.id] = [];
+      t.topics.forEach(tp => {
+        const key = t.id + ':' + tp.id;
+        tp.qs.forEach((q, i) => { q.id = key + ':' + i; });
+        TOPICS[key] = { trackId: t.id, trackName: t.name, id: tp.id, key, name: tp.name, qs: tp.qs };
+        TIDS[t.id].push(key);
+        tp.qs.forEach((q, i) => ALLQ.push({ key, i }));
+        TOTALQ += tp.qs.length;
+      });
+    });
+
+    // الدورات التدريبية (أسئلة بنمط كل دورة) تُدمج كمواضيع داخل المسار
+    SESSIONS = (window.EQ_SESSIONS || []).slice();
+    SESSIONS.forEach(sn => {
+      const tr = TRACKS.find(t => t.id === sn.track);
+      if (!tr) return;
+      const key = sn.track + ':s-' + sn.id;
+      const qs = sn.mcq.map(q => ({ id: key, q: q.q, o: q.o, c: q.c, e: q.e, en: q.en, oen: q.oen, een: q.een }));
+      qs.forEach((q, i) => { q.id = key + ':' + i; });
+      TOPICS[key] = { trackId: sn.track, trackName: tr.name, id: 's-' + sn.id, key, name: sn.name, nameEn: sn.nameEn, qs };
+      TIDS[sn.track].push(key);
+      qs.forEach((q, i) => ALLQ.push({ key, i }));
+      TOTALQ += qs.length;
+      tr.topics.push({ id: 's-' + sn.id, name: sn.name, qs });
+    });
+  }
+  buildData();
+
+  function trackInfo(tid) {
+    for (let i = 0; i < EXTRA_TRACKS.length; i++) if (EXTRA_TRACKS[i].id === tid) return EXTRA_TRACKS[i];
+    return null;
+  }
+  function trackRows() {
+    const rows = TRACKS.map(t => ({ id: t.id, name: t.name, sub: t.sub, topics: t.topics.length, qs: countsFor(t.id), loaded: true }));
+    EXTRA_TRACKS.forEach(x => {
+      if (TRACKS.some(t => t.id === x.id)) return;
+      rows.push({ id: x.id, name: x.name, sub: x.sub, topics: 0, qs: x.qs || 0, loaded: false });
+    });
+    return rows;
+  }
+  function totalQuestions() {
+    let n = TOTALQ;
+    EXTRA_TRACKS.forEach(x => { if (!TRACKS.some(t => t.id === x.id)) n += (x.qs || 0); });
+    return n;
+  }
+  function loadTrackData(tid, cb) {
+    const x = trackInfo(tid);
+    if (!x || TRACKS.some(t => t.id === tid)) { if (cb) cb(); return; }
+    if (_loading[tid]) return;
+    _loading[tid] = true;
+    let left = x.files.length;
+    const done = () => { left--; if (left <= 0) { buildData(); if (cb) cb(); } };
+    x.files.forEach(src => {
+      const sc = document.createElement('script');
+      sc.src = src;
+      sc.onload = done;
+      sc.onerror = done;
+      document.head.appendChild(sc);
+    });
+  }
 
   // ---------- state ----------
   const SK = 'eq-state-v1';
@@ -129,6 +185,38 @@
   function countsFor(trackId) {
     let n = 0; TIDS[trackId].forEach(k => n += TOPICS[k].qs.length);
     return n;
+  }
+
+  // امتحانات الشهادات: كل جزء امتحان بالوقت بعدد أسئلة ومدة على نمط الشهادة
+  const CERT_EXAMS = {
+    cia: [
+      { id: 'p1', name: 'الجزء الأول — أساسيات المراجعة الداخلية', prefix: 'c1-', n: 125, mins: 150 },
+      { id: 'p2', name: 'الجزء الثاني — ممارسة المراجعة الداخلية', prefix: 'c2-', n: 100, mins: 120 },
+      { id: 'p3', name: 'الجزء الثالث — معارف الأعمال للمراجعة الداخلية', prefix: 'c3-', n: 100, mins: 120 }
+    ],
+    cpa: [
+      { id: 'p1', name: 'AUD — التدقيق والمراجعة', prefix: 'a-', n: 75, mins: 120 },
+      { id: 'p2', name: 'FAR — المحاسبة والتقرير المالي', prefix: 'f-', n: 75, mins: 120 },
+      { id: 'p3', name: 'REG — التنظيم والضريبة', prefix: 'r-', n: 75, mins: 120 },
+      { id: 'p4', name: 'BAR — تحليل الأعمال والتقارير', prefix: 'b-', n: 50, mins: 80 },
+      { id: 'p5', name: 'ISC — نظم المعلومات والضوابط', prefix: 'i-', n: 50, mins: 80 },
+      { id: 'p6', name: 'TCP — الضريبة والامتثال والتخطيط', prefix: 't-', n: 50, mins: 80 }
+    ],
+    cma: [
+      { id: 'p1', name: 'الجزء الأول — التخطيط المالي والأداء والتحليلات', prefix: 'p1-', n: 100, mins: 150 },
+      { id: 'p2', name: 'الجزء الثاني — الإدارة المالية الاستراتيجية', prefix: 'p2-', n: 100, mins: 150 }
+    ]
+  };
+  function certRefs(track, part) {
+    const pool = [];
+    (TIDS[track] || []).forEach(k => {
+      if (TOPICS[k].id.indexOf(part.prefix) !== 0) return;
+      TOPICS[k].qs.forEach((_, i) => pool.push({ key: k, i }));
+    });
+    const r = seedRnd('eq-cert-' + track + '-' + part.id);
+    const a = pool.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const tmp = a[i]; a[i] = a[j]; a[j] = tmp; }
+    return a.slice(0, Math.min(part.n, a.length));
   }
 
   // ---------- quiz session ----------
@@ -393,17 +481,17 @@
           <button class="btn ghost" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)" data-act="go" data-h="duel">تحدّي صاحبك</button>
         </div>
         <div class="hero-stats">
-          <div><b>${TOTALQ}</b>سؤال مؤلَّف</div>
+          <div><b>${totalQuestions()}</b>سؤال مؤلَّف</div>
           <div><b>${solved}</b>سؤال حلّيته</div>
           <div><b>${S.points}</b>نقطة</div>
           <div><b>${S.streakN || 0}</b>يوم متواصل</div>
         </div>
       </div>
       ${dqCard()}
-      ${TRACKS.map(t => `
-        <button class="track" data-act="go" data-h="track/${t.id}">
+      ${trackRows().map(t => `
+        <button class="track" data-act="opentrack" data-t="${t.id}">
           <div class="em">${t.id === 'ifrs' ? '<svg class="ic"><use href="#i-book"/></svg>' : '<svg class="ic"><use href="#i-card"/></svg>'}</div>
-          <div class="t-main"><b>${esc(t.name)}</b><span>${esc(t.sub)} · ${t.topics.length} موضوع · ${countsFor(t.id)} سؤال</span></div>
+          <div class="t-main"><b>${esc(t.name)}</b><span>${esc(t.sub)} · ${t.loaded ? t.topics + ' موضوع · ' : ''}${t.qs} سؤال</span></div>
           <div class="chev">‹</div>
         </button>`).join('')}
       <div class="card">
@@ -436,20 +524,29 @@
   }
 
   function vTracks() {
-    view.innerHTML = `<h1>التدريب حسب المعيار</h1>
-      <p class="muted small">اختار المسار، بعدين المعيار، وابدأ ١٠ أسئلة أو المعيار كله.</p>
-      ${TRACKS.map(t => `
-        <div class="card">
-          <div class="row between"><h3 style="margin:0">${esc(t.name)}</h3><span class="badge soft">${countsFor(t.id)} سؤال</span></div>
-          <div style="margin-top:6px">
-            ${t.topics.map(tp => {
+    view.innerHTML = `<h1>التدريب حسب القسم</h1>
+      <p class="muted small">اختار القسم، بعدين الموضوع، وابدأ ١٠ أسئلة أو الموضوع كله. وشهادات CIA و CPA فيها امتحان كامل بالوقت على نمط الشهادة.</p>
+      ${trackRows().map(t => {
+      const tr = TRACKS.find(x => x.id === t.id);
+      return `<div class="card">
+          <div class="row between"><h3 style="margin:0">${esc(t.name)}</h3><span class="badge soft">${t.qs} سؤال</span></div>
+          <div class="muted small" style="margin:2px 0 8px">${esc(t.sub)}</div>
+          ${tr ? `<div style="margin-top:6px">
+            ${tr.topics.map(tp => {
         const k = t.id + ':' + tp.id; const done = tp.qs.filter(q => S.solved[q.id]).length;
         return `<button class="topic" data-act="go" data-h="topic/${t.id}/${tp.id}">
                 <div class="t-name">${esc(tp.name)}<div class="bar"><i style="width:${Math.round(done / tp.qs.length * 100)}%"></i></div></div>
                 <span class="t-count">${tp.qs.length}</span></button>`;
       }).join('')}
-          </div>
-        </div>`).join('')}`;
+          </div>` : `<button class="btn gold sm" style="width:100%" data-act="opentrack" data-t="${t.id}">افتح القسم (${t.qs} سؤال)</button>`}
+          ${CERT_EXAMS[t.id] ? `<div class="divider"></div>
+            <div class="muted small" style="font-weight:800;margin:2px 0 6px">امتحان بالوقت على نمط الشهادة</div>
+            ${CERT_EXAMS[t.id].map(pt => `<div class="topic" style="align-items:flex-start;flex-wrap:wrap;gap:8px">
+              <div class="t-name">${esc(pt.name)}<div class="muted small">${pt.n} سؤال · ${pt.mins} دقيقة · بعد التسليم مراجعة بشرح كل اختيار</div></div>
+              <button class="btn sm" data-act="certexam" data-t="${t.id}" data-p="${pt.id}">ابدأ</button></div>`).join('')}
+          </div>` : ''}
+        </div>`;
+    }).join('')}`;
   }
 
   function vTopic(trackId, topicId) {
@@ -645,7 +742,7 @@
         </div>
         <div class="card">
           <h3>حساب واحد لكل شبكة إتقان</h3>
-          <p class="small muted">نفس الحساب بيفتح <a href="https://itqan-ifrs.com/">إتقان IFRS</a> و<a href="https://zomala.itqan-ifrs.com/">إتقان SOCPA</a> — سجّلت هنا، هتلاقي نفسك داخل هناك.</p>
+          <p class="small muted">نفس الحساب بيفتح <a href="https://itqan-ifrs.com/">إتقان IFRS</a> و<a href="https://elsayed1334.github.io/zomala/">إتقان SOCPA</a> — سجّلت هنا، هتلاقي نفسك داخل هناك.</p>
         </div>` : `<div class="card">
           <h3>حساب واحد لكل شبكة إتقان</h3>
           <p class="muted small">اختياري — تقدر تفضل ضيف. الضيف بيحفظ تقدّمه على الجهاز. بحساب واحد، تقدّمك يتزامن مع كل أجهزتك، ونفس الحساب يفتح <b>إتقان IFRS</b> و<b>إتقان SOCPA</b>.</p>
@@ -805,6 +902,22 @@
     }
     const act = el.dataset.act;
     if (act === 'go') { if (QS) { stopTimer(); QS = null; } go(el.dataset.h); }
+    else if (act === 'opentrack') {
+      const tid = el.dataset.t;
+      if (QS) { stopTimer(); QS = null; }
+      if (TRACKS.some(t => t.id === tid)) return go('tracks');
+      el.disabled = true;
+      loadTrackData(tid, () => { if (location.hash === '#tracks') render(); else go('tracks'); });
+    }
+    else if (act === 'certexam') {
+      const tid = el.dataset.t, pid = el.dataset.p;
+      const part = (CERT_EXAMS[tid] || []).find(x => x.id === pid);
+      if (!part) return;
+      const refs = certRefs(tid, part);
+      if (!refs.length) return toast('أسئلة القسم لسه بتتحمّل — جرّب تاني بعد لحظة');
+      QS_LAST = { refs, mode: 'exam', title: part.name, seconds: part.mins * 60 };
+      startQuiz(QS_LAST);
+    }
     else if (act === 'home') { if (QS) { stopTimer(); QS = null; } go('home'); }
     else if (act === 'quit') { stopTimer(); QS = null; go('home'); }
     else if (act === 'pick') pick(+el.dataset.k);
