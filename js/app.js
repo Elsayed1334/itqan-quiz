@@ -92,7 +92,7 @@
     const done = () => { left--; if (left <= 0) { buildData(); if (cb) cb(); } };
     x.files.forEach(src => {
       const sc = document.createElement('script');
-      sc.src = src;
+      sc.src = src + '?v=3';
       sc.onload = done;
       sc.onerror = done;
       document.head.appendChild(sc);
@@ -190,21 +190,21 @@
   // امتحانات الشهادات: كل جزء امتحان بالوقت بعدد أسئلة ومدة على نمط الشهادة
   const CERT_EXAMS = {
     cia: [
-      { id: 'p1', name: 'الجزء الأول — أساسيات المراجعة الداخلية', prefix: 'c1-', n: 125, mins: 150 },
-      { id: 'p2', name: 'الجزء الثاني — ممارسة المراجعة الداخلية', prefix: 'c2-', n: 100, mins: 120 },
-      { id: 'p3', name: 'الجزء الثالث — معارف الأعمال للمراجعة الداخلية', prefix: 'c3-', n: 100, mins: 120 }
+      { id: 'p1', short: 'الجزء الأول', name: 'الجزء الأول — أساسيات المراجعة الداخلية', prefix: 'c1-', n: 125, mins: 150 },
+      { id: 'p2', short: 'الجزء الثاني', name: 'الجزء الثاني — ممارسة المراجعة الداخلية', prefix: 'c2-', n: 100, mins: 120 },
+      { id: 'p3', short: 'الجزء الثالث', name: 'الجزء الثالث — معارف الأعمال للمراجعة الداخلية', prefix: 'c3-', n: 100, mins: 120 }
     ],
     cpa: [
-      { id: 'p1', name: 'AUD — التدقيق والمراجعة', prefix: 'a-', n: 75, mins: 120 },
-      { id: 'p2', name: 'FAR — المحاسبة والتقرير المالي', prefix: 'f-', n: 75, mins: 120 },
-      { id: 'p3', name: 'REG — التنظيم والضريبة', prefix: 'r-', n: 75, mins: 120 },
-      { id: 'p4', name: 'BAR — تحليل الأعمال والتقارير', prefix: 'b-', n: 50, mins: 80 },
-      { id: 'p5', name: 'ISC — نظم المعلومات والضوابط', prefix: 'i-', n: 50, mins: 80 },
-      { id: 'p6', name: 'TCP — الضريبة والامتثال والتخطيط', prefix: 't-', n: 50, mins: 80 }
+      { id: 'p1', short: 'AUD', name: 'AUD — التدقيق والمراجعة', prefix: 'a-', n: 75, mins: 120 },
+      { id: 'p2', short: 'FAR', name: 'FAR — المحاسبة والتقرير المالي', prefix: 'f-', n: 75, mins: 120 },
+      { id: 'p3', short: 'REG', name: 'REG — التنظيم والضريبة', prefix: 'r-', n: 75, mins: 120 },
+      { id: 'p4', short: 'BAR', name: 'BAR — تحليل الأعمال والتقارير', prefix: 'b-', n: 50, mins: 80 },
+      { id: 'p5', short: 'ISC', name: 'ISC — نظم المعلومات والضوابط', prefix: 'i-', n: 50, mins: 80 },
+      { id: 'p6', short: 'TCP', name: 'TCP — الضريبة والامتثال والتخطيط', prefix: 't-', n: 50, mins: 80 }
     ],
     cma: [
-      { id: 'p1', name: 'الجزء الأول — التخطيط المالي والأداء والتحليلات', prefix: 'p1-', n: 100, mins: 150 },
-      { id: 'p2', name: 'الجزء الثاني — الإدارة المالية الاستراتيجية', prefix: 'p2-', n: 100, mins: 150 }
+      { id: 'p1', short: 'الجزء الأول', name: 'الجزء الأول — التخطيط المالي والأداء والتحليلات', prefix: 'p1-', n: 100, mins: 150 },
+      { id: 'p2', short: 'الجزء الثاني', name: 'الجزء الثاني — الإدارة المالية الاستراتيجية', prefix: 'p2-', n: 100, mins: 150 }
     ]
   };
   function certRefs(track, part) {
@@ -217,6 +217,55 @@
     const a = pool.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const tmp = a[i]; a[i] = a[j]; a[j] = tmp; }
     return a.slice(0, Math.min(part.n, a.length));
+  }
+
+  // امتحانات محاكية: سنة/نافذة لكل جزء — توزيع مواضيع متوازن وثابت، بدون تكرار داخل الامتحان
+  const MOCK_YEARS = {
+    cia: ['٢٠٢٢', '٢٠٢٣', '٢٠٢٤', '٢٠٢٥'],
+    cpa: ['٢٠٢٣', '٢٠٢٤', '٢٠٢٥'],
+    cma: ['يناير ٢٠٢٤', 'مايو ٢٠٢٤', 'سبتمبر ٢٠٢٤', 'يناير ٢٠٢٥', 'مايو ٢٠٢٥']
+  };
+  function yearExams(track) {
+    const parts = CERT_EXAMS[track] || [];
+    const yrs = MOCK_YEARS[track] || [];
+    const out = [];
+    yrs.forEach(y => parts.forEach(pt => {
+      out.push({
+        id: track + '-' + pt.id + '-' + String(y).replace(/\s+/g, '_'),
+        year: y, part: pt,
+        name: (track.toUpperCase() + ' — ' + y + (parts.length > 1 ? ' · ' + pt.short : '')),
+        n: pt.n, mins: pt.mins
+      });
+    }));
+    return out;
+  }
+  function balancedRefs(track, prefix, n, seed) {
+    const keys = (TIDS[track] || []).filter(k => TOPICS[k].id.indexOf(prefix) === 0);
+    const r = seedRnd(seed);
+    const order = keys.slice();
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+    const pools = order.map(k => {
+      const idx = TOPICS[k].qs.map((_, i) => i);
+      for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+      return { k, idx, p: 0 };
+    });
+    const out = [];
+    let guard = 0;
+    while (out.length < n && guard < 1000) {
+      let added = false;
+      for (let i = 0; i < pools.length && out.length < n; i++) {
+        const pl = pools[i];
+        if (pl.p < pl.idx.length) { out.push({ key: pl.k, i: pl.idx[pl.p++] }); added = true; }
+      }
+      if (!added) break;
+      guard++;
+    }
+    return out;
+  }
+  function quickRefs(track, n) {
+    const pool = [];
+    (TIDS[track] || []).forEach(k => TOPICS[k].qs.forEach((_, i) => pool.push({ key: k, i })));
+    return shuffle(pool).slice(0, Math.min(n, pool.length));
   }
 
   // ---------- quiz session ----------
@@ -544,7 +593,17 @@
             ${CERT_EXAMS[t.id].map(pt => `<div class="topic" style="align-items:flex-start;flex-wrap:wrap;gap:8px">
               <div class="t-name">${esc(pt.name)}<div class="muted small">${pt.n} سؤال · ${pt.mins} دقيقة · بعد التسليم مراجعة بشرح كل اختيار</div></div>
               <button class="btn sm" data-act="certexam" data-t="${t.id}" data-p="${pt.id}">ابدأ</button></div>`).join('')}
-          </div>` : ''}
+            <div class="divider"></div>
+            <div class="muted small" style="font-weight:800;margin:2px 0 6px">امتحانات محاكية (سنة / نافذة)</div>
+            <div class="notice" style="margin:0 0 8px;font-size:.86rem">امتحان محاكي بنمط الامتحان الرسمي — أسئلة من بنك إتقان كويز، مش ورقة امتحان رسمية منشورة.</div>
+            ${(() => { const ex = yearExams(t.id); const yrs = []; ex.forEach(e => { if (yrs.indexOf(e.year) < 0) yrs.push(e.year); });
+      return yrs.map(y => `<div class="muted small" style="margin:10px 0 2px;font-weight:800">${esc(y)}</div>` +
+        ex.filter(e => e.year === y).map(e => `<div class="topic" style="align-items:flex-start;flex-wrap:wrap;gap:8px">
+                  <div class="t-name">${esc(e.name)}<div class="muted small">${e.n} سؤال · ${e.mins} دقيقة · توزيع مواضيع متوازن</div></div>
+                  <button class="btn gold sm" data-act="yearexam" data-t="${t.id}" data-id="${esc(e.id)}">ابدأ</button></div>`).join('')).join('');
+    })()}
+            <button class="btn ghost sm" style="width:100%;margin-top:10px" data-act="quick" data-t="${t.id}">تدريب سريع — ١٥ سؤال عشوائي من كل المواضيع</button>
+          </div>` : `<button class="btn ghost sm" style="width:100%;margin-top:8px" data-act="go" data-h="past">امتحانات السنين (${SESSIONS.filter(x => x.track === t.id).length})</button>`}
         </div>`;
     }).join('')}`;
   }
@@ -908,6 +967,22 @@
       if (TRACKS.some(t => t.id === tid)) return go('tracks');
       el.disabled = true;
       loadTrackData(tid, () => { if (location.hash === '#tracks') render(); else go('tracks'); });
+    }
+    else if (act === 'yearexam') {
+      const tid = el.dataset.t, eid = el.dataset.id;
+      const ex = yearExams(tid).find(x => x.id === eid);
+      if (!ex) return;
+      const refs = balancedRefs(tid, ex.part.prefix, ex.n, 'eq-yr-' + eid);
+      if (!refs.length) return toast('أسئلة القسم لسه بتتحمّل — جرّب تاني بعد لحظة');
+      QS_LAST = { refs, mode: 'exam', title: ex.name, seconds: ex.mins * 60 };
+      startQuiz(QS_LAST);
+    }
+    else if (act === 'quick') {
+      const tid = el.dataset.t;
+      const refs = quickRefs(tid, 15);
+      if (!refs.length) return toast('أسئلة القسم لسه بتتحمّل — جرّب تاني بعد لحظة');
+      QS_LAST = { refs, mode: 'practice', title: 'تدريب سريع — ' + tid.toUpperCase(), seconds: 0 };
+      startQuiz(QS_LAST);
     }
     else if (act === 'certexam') {
       const tid = el.dataset.t, pid = el.dataset.p;
