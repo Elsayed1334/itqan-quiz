@@ -19,7 +19,7 @@
       files: ['data/cia-p1.js', 'data/cia-p2.js', 'data/cia-p3.js'] },
     { id: 'cpa', name: 'CPA', sub: 'محاسب قانوني أمريكي — Uniform CPA Examination', qs: 1026,
       files: ['data/cpa-p1.js', 'data/cpa-p2.js', 'data/cpa-p3.js', 'data/cpa-p4.js', 'data/cpa-p5.js', 'data/cpa-p6.js'] },
-    { id: 'cma', name: 'CMA', sub: 'محاسب إداري معتمد — Certified Management Accountant', qs: 825,
+    { id: 'cma', name: 'CMA', sub: 'محاسب إداري معتمد — Certified Management Accountant', qs: 1230,
       files: ['data/cma-p1.js', 'data/cma-p2.js'] }
   ];
   const _loading = {};
